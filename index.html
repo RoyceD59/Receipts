@@ -105,6 +105,10 @@
   .share button{padding:13px 6px;border:0;border-radius:11px;font:inherit;font-weight:800;font-size:14px;color:#fff;cursor:pointer}
   .b-wa{background:#128C4B}.b-sms{background:#0A6FD0}.b-mail{background:#5B4BC4}.b-more{background:#0B1F2A}
 
+  .pinbox{letter-spacing:6px;font-size:20px;text-align:center;font-weight:700}
+  .agstrip{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:13px}
+  .agstrip b{flex:1;min-width:120px} .agstrip button{width:auto;flex:none;padding:6px 12px;font-size:12.5px;margin:0}
+  .cred{font:700 22px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px}
   @media (prefers-color-scheme:dark){
     :root{--bg:#0d1720;--card:#13212c;--ink:#e7eef3;--line:#24333f;--mute:#8fa3b0;
           --okbg:#12301f;--warnbg:#3a2a10;--badbg:#3a1616;--ok:#5fd08d;--warn:#f3b562;--bad:#f58a8a;--ocean:#3fb5e6}
@@ -119,6 +123,42 @@
 <body>
 <div class="wrap">
 
+<!-- ═════════════════════ SIGN-IN VIEW ═════════════════════ -->
+<div id="loginView" class="noprint" hidden>
+  <header class="top">
+    <h1>Sign in</h1>
+    <p>Use your sales code and your own PIN. Each sales person sees only their own receipts, leads and commission.</p>
+  </header>
+  <div class="card">
+    <label for="lgCode">Sales code</label>
+    <input id="lgCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+    <label for="lgPin">PIN</label>
+    <input id="lgPin" class="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+    <button class="go" id="lgGo" style="margin-top:12px">Sign in</button>
+    <div id="lgMsg" class="msg" hidden></div>
+    <p class="hint" id="lgWait" style="margin-bottom:0"></p>
+  </div>
+  <p class="hint" style="text-align:center">Signing in needs signal. Forgotten your PIN? The office can issue a new one.</p>
+  <button class="ghost" id="lgAdmin" style="margin-top:6px">Office admin</button>
+</div>
+<div id="pinView" class="noprint" hidden>
+  <header class="top">
+    <h1>Choose your PIN</h1>
+    <p id="pnWhy">Your PIN keeps your receipts and commission private.</p>
+  </header>
+  <div class="card">
+    <label for="pnOld">Current PIN <span class="opt" id="pnOldNote"></span></label>
+    <input id="pnOld" class="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+    <label for="pnNew">New PIN <span class="opt">(6 to 10 digits)</span></label>
+    <input id="pnNew" class="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="10">
+    <label for="pnNew2">New PIN again</label>
+    <input id="pnNew2" class="pinbox" type="password" inputmode="numeric" autocomplete="off" maxlength="10">
+    <button class="go" id="pnGo" style="margin-top:12px">Save my PIN</button>
+    <button class="ghost" id="pnCancel" style="margin-top:10px">Cancel</button>
+    <div id="pnMsg" class="msg" hidden></div>
+  </div>
+</div>
+
 <!-- ═════════════════════ FORM VIEW ═════════════════════ -->
 <div id="formView" class="noprint">
   <header class="top">
@@ -126,6 +166,7 @@
     <p>Works with or without internet. Every receipt is saved on this device first, then backed up to the office Google Sheet.</p>
     <p id="net" style="font-weight:700;opacity:1"></p>
   </header>
+  <div class="agstrip"><b id="agWho"></b><button type="button" class="ghost" id="agPinBtn">Change PIN</button><button type="button" class="ghost" id="agOut">Sign out</button></div>
   <div class="card" id="installTip" hidden style="border-color:var(--sky)">
     <h2>Install this app on the phone</h2>
     <p class="hint" id="installText" style="margin:0"></p>
@@ -251,8 +292,6 @@
       <input id="revRef" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
       <label for="revReason">Reason <span class="req">*</span></label>
       <input id="revReason" autocomplete="off" placeholder="e.g. wrong colour, returned unopened">
-      <label for="revPin">Supervisor PIN <span class="req">*</span></label>
-      <input id="revPin" type="password" inputmode="numeric" autocomplete="off">
       <button class="go" id="revGo" style="margin-top:14px;background:var(--bad);color:#fff">Confirm</button>
       <button class="ghost" id="revCancel" style="margin-top:10px">Cancel</button>
       <div id="revMsg" class="msg" hidden></div>
@@ -268,35 +307,73 @@
     <p id="devShow" style="opacity:.85"></p>
   </header>
   <div id="histList"></div>
-  <div class="card">
-    <h2>Supervisor: find any receipt</h2>
-    <p class="hint" style="margin-top:0">Opens a receipt issued on any device, to void or refund it. Needs signal and the supervisor PIN.</p>
-    <label for="findNo">Receipt number</label>
-    <input id="findNo" placeholder="RC-KE-S-D01-261011-0001" autocapitalize="characters" autocomplete="off" spellcheck="false">
-    <label for="findPin">Supervisor PIN</label>
-    <input id="findPin" type="password" inputmode="numeric" autocomplete="off">
-    <button class="ghost" id="findGo" style="margin-top:12px">Find receipt</button>
-    <div id="findMsg" class="msg" hidden></div>
-  </div>
-  <div class="card">
-    <h2>Supervisor: sales team</h2>
-    <p class="hint" style="margin-top:0">Add a sales person, correct a name, or switch someone off. Changes reach every phone within minutes. Needs signal and the supervisor PIN.</p>
-    <label for="teamPin">Supervisor PIN</label>
-    <input id="teamPin" type="password" inputmode="numeric" autocomplete="off">
-    <button class="ghost" id="teamLoad" style="margin-top:12px">Open sales team</button>
-    <div id="teamList"></div>
-    <div id="teamAdd" hidden>
-      <h2 style="margin-top:16px">Add a sales person</h2>
-      <div class="row">
-        <div><label for="newAgentName">Full name</label><input id="newAgentName" autocomplete="off"></div>
-        <div><label for="newAgentRole">Role</label>
-          <select id="newAgentRole"><option>Field Sales</option><option>Telesales</option><option>Technician</option></select></div>
-      </div>
-      <label for="newAgentPhone">Phone <span class="opt">(optional)</span></label>
-      <input id="newAgentPhone" type="tel" inputmode="tel" autocomplete="off">
-      <button class="go" id="teamAddGo" style="margin-top:12px">Add</button>
+  <div class="card" id="agCard" hidden>
+    <h2>My receipts · office record</h2>
+    <p class="hint" style="margin-top:0">Everything issued in your name, from any phone, as the office holds it. Tap one to open it.</p>
+    <div style="display:flex;gap:8px">
+      <input id="agQ" placeholder="Name, phone, receipt no, product" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" class="ghost" id="agSearch" style="width:auto;flex:none;padding:0 18px">Search</button>
     </div>
-    <div id="teamMsg" class="msg" hidden></div>
+    <p class="hint" id="agCount"></p>
+    <div id="agList"></div>
+    <button type="button" class="ghost" id="agMore" hidden>Load more</button>
+    <div id="agMsg" class="msg" hidden></div>
+  </div>
+  <div class="card" id="admCard">
+    <h2>Admin</h2>
+    <div id="admLocked">
+      <p class="hint" style="margin-top:0">One admin password has full control: every receipt in the office record, voids and refunds, and the sales team. It locks again after 10 minutes without use. Needs signal.</p>
+      <label for="admPw">Admin password</label>
+      <input id="admPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="go" id="admGo" style="margin-top:12px">Unlock admin</button>
+    </div>
+    <div id="admOpen" hidden>
+      <p class="hint" style="margin-top:0"><b>Admin unlocked.</b> It locks after 10 minutes without use, or when you leave this screen.</p>
+      <button class="ghost" id="admLock">Lock admin</button>
+    </div>
+    <div id="admMsg" class="msg" hidden></div>
+  </div>
+  <div id="admArea" hidden>
+    <div class="card">
+      <h2>All receipts · office record</h2>
+      <p class="hint" style="margin-top:0">Every receipt from every phone, newest first. Tap one to open it, share it again, or void or refund it.</p>
+      <div style="display:flex;gap:8px">
+        <input id="admQ" placeholder="Name, phone, receipt no, product, sales person" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="ghost" id="admSearch" style="width:auto;flex:none;padding:0 18px">Search</button>
+      </div>
+      <div class="row">
+        <div><label for="admType">Show</label><select id="admType"><option value="">Everything</option><option value="sale">Sales only</option><option value="reversal">Voids, refunds, replacements</option></select></div>
+        <div><label for="admFrom">From</label><input id="admFrom" type="date"></div>
+        <div><label for="admTo">To</label><input id="admTo" type="date"></div>
+      </div>
+      <p class="hint" id="admCount"></p>
+      <div id="admList"></div>
+      <button type="button" class="ghost" id="admMore" hidden>Load more</button>
+    </div>
+    <div class="card">
+      <h2>Sales team</h2>
+      <p class="hint" style="margin-top:0">Add a sales person, change a sales code, set Employee or Contractor, reset a PIN, or switch someone off. Only you see all accounts.</p>
+      <button class="ghost" id="teamLoad">Refresh sales team</button>
+      <div id="teamList"></div>
+      <div id="teamAdd" hidden>
+        <h2 style="margin-top:16px">Add a sales person</h2>
+        <div class="row">
+          <div><label for="newAgentName">Full name</label><input id="newAgentName" autocomplete="off"></div>
+          <div><label for="newAgentRole">Role</label>
+            <select id="newAgentRole"><option>Field Sales</option><option>Telesales</option><option>Technician</option></select></div>
+        </div>
+        <label for="newAgentPhone">Phone <span class="opt">(their M-Pesa number)</span></label>
+        <input id="newAgentPhone" type="tel" inputmode="tel" autocomplete="off">
+        <div class="row">
+          <div><label for="newAgentPay">Pay type <span class="req">*</span></label>
+            <select id="newAgentPay"><option value="">— choose —</option><option>Employee</option><option>Contractor</option></select></div>
+          <div><label for="newAgentKra">KRA PIN <span class="opt">(optional now)</span></label>
+            <input id="newAgentKra" autocapitalize="characters" autocomplete="off" maxlength="11"></div>
+        </div>
+        <button class="go" id="teamAddGo" style="margin-top:12px">Add</button>
+      </div>
+      <div id="teamMsg" class="msg" hidden></div>
+    </div>
   </div>
   <div class="card">
     <h2>Office link</h2>
@@ -308,7 +385,7 @@
   <button class="go" id="histBack">Back to new receipt</button>
 </div>
 
-<div class="noprint">
+<div class="noprint" id="footBar">
   <button class="ghost" id="syncBtn" style="margin-top:12px" hidden>Send waiting receipts now</button>
   <button class="ghost" id="histBtn" style="margin-top:10px">Receipts on this device</button>
   <div class="pend" id="pend"></div>
@@ -350,7 +427,16 @@
   window.ucShowError = bar;
 })();
 /* ══════════════════════════════════════════════════════════════════════════
-   ULTRA CLEAR — RECEIPT  ·  v1.9.6  ·  18 Nov 2026
+   ULTRA CLEAR — RECEIPT  ·  v2.0.0  ·  2 Dec 2026
+
+   NEW IN v2.0.0 (STAGE 1 — needs add-on v2.0.0): SALES-PERSON SIGN-IN. Each person signs in with a
+   sales code and their own PIN and sees only their own receipts; receipts are issued in their name and
+   only they can send them. History shows "My receipts" from the office record; admin sees every account
+   and manages codes, pay type (Employee or Contractor), KRA PIN, PIN resets and unlocks.
+
+   NEW IN v1.9.7: ONE ADMIN PASSWORD has full control (needs add-on v1.9.4). "Receipts on this device"
+   → Admin: unlock to see EVERY receipt in the office record (search, filters, tap to open, void or
+   refund) and to edit the sales team. The old supervisor PIN is gone. Locks after 10 idle minutes.
 
    NEW IN v1.9: prices locked to the SKU master (UC_MASTER_SKU_v9.1); Order Ref and
    'Paid from' phone on every receipt; supervisor can add / rename / switch off sales
@@ -497,12 +583,37 @@ function intlPhone(raw, dial) {
   if (d.indexOf(dial) === 0 && d.length > 10) return d;
   return dial + d.replace(/^0+/, '');
 }
+/* ── sales-person sign-in (v2.0.0) ─────────────────────────────────────────────
+   The session token is kept on the phone so a rep is not asked to sign in at every reload;
+   the OFFICE decides how long it lives (60 idle minutes, 12 hours at most). With no signal a
+   signed-in rep can keep issuing receipts for up to 48 hours; they send once the same person
+   signs in again. Nobody else can send them: the office accepts a receipt only from its owner. */
+var AG_KEY = 'ucAgSess', AG_MAX_MS = 12 * 3600000, AG_GRACE_MS = 48 * 3600000;
+var AG = { token: '', id: '', name: '', payType: '', start: 0, mustChange: false };
+(function () { try { var o = JSON.parse(ls(AG_KEY) || 'null');
+  if (o && o.id) { AG.token = o.token || ''; AG.id = String(o.id).toUpperCase(); AG.name = o.name || ''; AG.payType = o.payType || ''; AG.start = Number(o.start) || 0; AG.mustChange = !!o.mustChange; } } catch (e) {} })();
+function agSave() { ls(AG_KEY, JSON.stringify({ token: AG.token, id: AG.id, name: AG.name, payType: AG.payType, start: AG.start, mustChange: AG.mustChange })); }
+function agActive() {
+  if (!AG.id || AG.mustChange) return false;
+  var age = Date.now() - AG.start;
+  return !!(AG.token && age < AG_MAX_MS) || (navigator.onLine === false && age < AG_GRACE_MS);
+}
+/* a receipt belongs to whoever issued it; an unlocked admin may see them all */
+function mine(x) { return (typeof ADM !== 'undefined' && ADM.token) ? true : !!AG.id && String(x.r.agentId || '').toUpperCase() === AG.id; }
+function agExpired(msg, soft) {
+  AG.token = ''; agSave();
+  try { paintStrip(); if (!soft && navigator.onLine !== false) gate(msg || 'Your session ended. Sign in again.', 'warn'); } catch (e) {}
+}
+function agCall(data, cb, opts) {
+  data.token = AG.token; data.device = deviceId();
+  ucSend(UC_LEADS_URL, data, function (res) { if (res && res.needLogin) agExpired(res.message); cb(res); }, opts || { timeout: 20000 });
+}
 function say(id, kind, html) { var el = $(id); el.hidden = false; el.className = 'msg ' + kind + (id === 'sendMsg' ? ' noprint' : ''); el.innerHTML = html; }
 
 /* ── ucSend: JSONP GET, same contract as Sale Capture ──────────────────── */
 function ucSend(url, data, cb, opts) {
   opts = opts || {};
-  if (!serverReady() && !(UC_SERVER_MODE === 'auto' && (data.formType === 'roster' || data.formType === 'ping')))
+  if (!serverReady() && !(UC_SERVER_MODE === 'auto' && (data.formType === 'roster' || data.formType === 'ping' || data.formType === 'agentLogin')))
     return setTimeout(function () { cb({ status: 'error', reason: 'paused' }); }, 0);
   if (!url || url === 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE') return cb({ status: 'error', reason: 'unconfigured' });
   var name = 'ucCb' + Date.now() + Math.floor(Math.random() * 1000);
@@ -557,10 +668,11 @@ function storeSave(a) {
   badge(); return true;
 }
 function badge() {
-  var a = store(), n = a.filter(isPending).length;
-  $('pend').textContent = n ? n + ' receipt' + (n === 1 ? '' : 's') + ' waiting to reach the office' : '';
+  var all = store(), a = all.filter(mine), n = a.filter(isPending).length, other = all.filter(isPending).length - n;
+  $('pend').textContent = (n ? n + ' receipt' + (n === 1 ? '' : 's') + ' waiting to reach the office' : '')
+    + (other && AG.id ? (n ? ' · ' : '') + other + ' more waiting for other sales people to sign in' : '');
   $('syncBtn').hidden = !n;
-  $('histBtn').textContent = 'Receipts on this device (' + a.length + ')';
+  $('histBtn').textContent = 'My receipts on this device (' + a.length + ')';
 }
 function itemsLine(r) {
   return r.items.map(function (i) { return i.qty + ' x ' + i.product + (i.color ? ' (' + i.color + ')' : '')
@@ -577,7 +689,7 @@ function payloads(r) {
       amount: r.net, products: itemsLine(r), agent: r.agentId, paymentStatus: 'Paid', enteredBy: r.agentId, country: r.country,
       notes: 'Receipt ' + r.receiptNo + ' · ' + UC_SOURCE + ' · ' + r.method + (r.ref ? ' ' + r.ref : '') + ' · ' + r.location
         + (r.code ? ' · code ' + r.code + ' -' + r.discount : '') },
-    rec: { formType: 'receipt', source: UC_SOURCE, receiptNo: r.receiptNo, invoiceNo: inv, date: r.isoDate, time: r.time,
+    rec: { formType: 'receipt', token: AG.token, source: UC_SOURCE, receiptNo: r.receiptNo, invoiceNo: inv, date: r.isoDate, time: r.time,
       timestamp: r.ts, firstName: r.first, lastName: r.last, phone: r.phone, email: r.email, country: r.country,
       location: r.location, items: itemsLine(r), gross: r.gross, code: r.code, discount: r.discount, net: r.net,
       currency: r.cur, paymentMethod: r.method, paymentRef: r.ref, agent: r.agentId, agentName: r.agentName || agentName(r.agentId), deliveryDate: r.deliveryDate || '',
@@ -589,13 +701,20 @@ function payloads(r) {
 function sendRecord(no, cb) {
   var x = store().filter(function (y) { return y.r.receiptNo === no; })[0];
   if (!x || !isPending(x)) { if (cb) cb(x); return; }
+  if (!AG.token || String(x.r.agentId || '').toUpperCase() !== AG.id) {          // only its owner can send it
+    x.recNote = !AG.token ? 'Sign in to send it.' : 'It sends when ' + (x.r.agentName || x.r.agentId || 'its owner') + ' signs in on this phone.';
+    if (cb) cb(x); return;
+  }
   var p = payloads(x.r), todo = ['sale', 'rec'].filter(function (k) { return x[k] === 'pending'; }), left = todo.length;
   todo.forEach(function (k) {
     ucSend(UC_LEADS_URL, p[k], function (res) {
       /* a reply only counts if it is the add-on's reply: the receipt handler always
          returns the receipt number. A plain "ok" without it came from the lead code,
          i.e. the published version predates the add-on, so keep it and try later. */
-      if (res && res.status === 'ok' && k === 'rec' && !res.receiptNo && !res.duplicate) {
+      if (res && (res.needLogin || res.wrongAgent)) {                  // not a refusal of the receipt: it waits for the right sign-in
+        x[k + 'Note'] = res.message || 'Sign in again to send it.';
+        if (res.needLogin) agExpired(res.message, true);
+      } else if (res && res.status === 'ok' && k === 'rec' && !res.receiptNo && !res.duplicate) {
         x[k + 'Note'] = 'The office server is not running the receipts add-on yet (publish a New version). Kept on this device; it will resend.';
       } else if (res && res.status === 'ok') {
         var a = res.attribution || {};
@@ -617,9 +736,9 @@ function sendRecord(no, cb) {
   });
 }
 function syncAll(cb) {
-  var list = store().filter(isPending).map(function (x) { return x.r.receiptNo; }), i = 0;
+  var list = store().filter(function (x) { return isPending(x) && mine(x); }).map(function (x) { return x.r.receiptNo; }), i = 0;
   (function next() {
-    if (i >= list.length) { if (cb) cb(list.length, store().filter(isPending).length); return; }
+    if (i >= list.length) { if (cb) cb(list.length, store().filter(function (x) { return isPending(x) && mine(x); }).length); return; }
     sendRecord(list[i++], next);
   })();
 }
@@ -698,7 +817,7 @@ function addItem() {
     + '<div><label>Unit price <span class="req">*</span></label><input class="i-price" inputmode="decimal" placeholder="0"></div></div>'
     + '<p class="hint i-stock" style="margin:6px 0 0"></p>';
   d.querySelector('.x').onclick = function () {
-    if (document.querySelectorAll('.item').length > 1) { d.remove(); onGrossChange(); }
+    if (document.querySelectorAll('#items .item').length > 1) { d.remove(); onGrossChange(); }
   };
   d.querySelector('.i-prod').onchange = function () { fillColours(d); applyCatalog(d); };
   d.querySelector('.i-col').onchange = function () { applyCatalog(d); };
@@ -707,7 +826,7 @@ function addItem() {
   $('items').appendChild(d); fillColours(d);
 }
 function readItems() {
-  return [].map.call(document.querySelectorAll('.item'), function (el) {
+  return [].map.call(document.querySelectorAll('#items .item'), function (el) {
     var col = el.querySelector('.i-col').value;
     return { el: el, sku: el.dataset.sku || '', product: el.querySelector('.i-prod').value, color: col === '—' ? '' : col,
              qty: Math.max(1, Math.round(num(el.querySelector('.i-qty').value)) || 1),
@@ -752,7 +871,7 @@ function checkCode() {
   if (gross() <= 0) { say('codeMsg', 'bad', 'Add the product and price first, so the discount can be worked out.'); return; }
   var btn = $('applyCode'); btn.disabled = true; btn.textContent = '…';
   say('codeMsg', 'warn', 'Checking ' + esc(code) + '…');
-  ucSend(UC_LEADS_URL, { formType: 'codeCheck', code: code, country: gv('country'), currency: mkt().cur,
+  ucSend(UC_LEADS_URL, { formType: 'codeCheck', token: AG.token, code: code, country: gv('country'), currency: mkt().cur,
       phone: intlPhone(gv('phone'), mkt().dial), amount: gross() }, function (res) {
     btn.disabled = false; btn.textContent = 'Check';
     if (res && res.status === 'ok' && res.valid === true) {
@@ -816,6 +935,12 @@ function rosterList() {
   return Array.isArray(list) ? list : UC_AGENTS;
 }
 function fillAgents(list) {
+  if (AG.id) {                               // issued in the name of whoever is signed in — nobody else can be chosen
+    $('agent').innerHTML = '<option value="' + esc(AG.id) + '">' + esc(AG.name) + '</option>'; $('agent').value = AG.id; $('agent').disabled = true;
+    $('agentSync').textContent = 'Signed in as ' + AG.name + ' (' + AG.id + '). Receipts are issued in your name.';
+    return;
+  }
+  $('agent').disabled = false;
   list = Array.isArray(list) ? list : rosterList();
   var sel = $('agent'), keep = sel.value || ls('ucLastAgent') || '';
   var sellers = list.filter(function (a) { return a.canOwn !== false; });
@@ -856,7 +981,7 @@ function deviceId() {
 function registerDevice() {
   var d = ls('ucDeviceId');
   if (d && d.charAt(0) === 'D') return;
-  ucSend(UC_LEADS_URL, { formType: 'registerDevice' }, function (res) {
+  ucSend(UC_LEADS_URL, { formType: 'registerDevice', token: AG.token }, function (res) {
     if (res && res.status === 'ok' && res.deviceId) ls('ucDeviceId', res.deviceId);
   }, { timeout: 15000 });
 }
@@ -882,6 +1007,7 @@ $('delivery').onchange = function () {
 var current = null;
 $('rf').addEventListener('submit', function (ev) {
   ev.preventDefault();
+  if (!agActive()) { gate('Sign in to issue a receipt.', 'warn'); return; }
   var bad = [];
   ['fname', 'lname', 'phone', 'country', 'location', 'agent'].forEach(function (id) {
     var miss = !gv(id); $(id).style.borderColor = miss ? 'var(--bad)' : ''; if (miss) bad.push($(id));
@@ -939,7 +1065,8 @@ $('rf').addEventListener('submit', function (ev) {
 });
 
 function show(view) {
-  ['formView', 'receiptView', 'histView'].forEach(function (v) { $(v).hidden = v !== view; });
+  ['formView', 'receiptView', 'histView', 'loginView', 'pinView'].forEach(function (v) { $(v).hidden = v !== view; });
+  $('footBar').hidden = view === 'loginView' || view === 'pinView';
   window.scrollTo(0, 0);
 }
 function openReceipt(r, st) {
@@ -951,12 +1078,12 @@ function refreshRev() {
   var x = current && !current.remote && store().filter(function (y) { return y.r.receiptNo === current.receiptNo; })[0];
   var ok = current && !current.kind && (current.remote ? !/^(Voided|Refunded)$/.test(current.status || '')
     : !!(x && x.rec === 'ok' && x.reversed !== 'Voided' && x.reversed !== 'Refunded'));
-  $('revOpen').hidden = !ok; $('revPanel').hidden = true;
+  $('revOpen').hidden = !(ok && ADM.token); $('revPanel').hidden = true;
   $('delBtn').hidden = !(current && !current.kind && current.deliveryDate && !current.deliveredAt && (current.remote || (x && x.rec === 'ok')));
 }
 $('delBtn').onclick = function () {
   var b = this, r = current; b.disabled = true;
-  ucSend(UC_LEADS_URL, { formType: 'delivered', receiptNo: r.receiptNo }, function (res) {
+  ucSend(UC_LEADS_URL, { formType: 'delivered', receiptNo: r.receiptNo, token: (r.remote && r.remoteBy === 'adm') ? ADM.token : AG.token, device: deviceId() }, function (res) {
     b.disabled = false;
     if (!(res && res.status === 'ok')) {
       say('sendMsg', 'bad', res && res.message ? esc(res.message) : '<b>No connection.</b> Confirming a delivery needs signal — try again when you have it.'); return;
@@ -1307,8 +1434,7 @@ $('revOpen').onclick = function () {
       + '<div style="flex:1 1 70px"><input class="r-qty" data-line="' + (n + 1) + '" data-max="' + left + '" inputmode="numeric" value="0"'
       + (left ? '' : ' disabled') + '></div></div>';
   }).join('');
-  ['revRef', 'revReason', 'revPin'].forEach(function (id) { $(id).value = ''; });
-  if (current.remote) $('revPin').value = supPin;
+  ['revRef', 'revReason'].forEach(function (id) { $(id).value = ''; });
   $('revRestock').value = 'Yes'; $('revMsg').hidden = true; revKind = 'Refund'; paintRev();
   $('revPanel').hidden = false; $('revOpen').hidden = true; $('revPanel').scrollIntoView({ behavior: 'smooth' });
 };
@@ -1321,13 +1447,13 @@ $('revGo').onclick = function () {
   if (revKind !== 'Void' && over) { say('revMsg', 'bad', 'One of the quantities is more than is on the receipt.'); return; }
   if (revKind !== 'Void' && !lines.length) { say('revMsg', 'bad', 'Enter how many of at least one item are affected.'); return; }
   if (!gv('revReason')) { say('revMsg', 'bad', 'A reason is required.'); return; }
-  if (!gv('revPin')) { say('revMsg', 'bad', 'Ask your supervisor to enter their PIN.'); return; }
+  if (!ADM.token) { say('revMsg', 'bad', 'Admin only. Unlock Admin under "Receipts on this device" first.'); return; }
   var s = stamp(), btn = $('revGo'), method = gv('revMethod'), ref = gv('revRef').toUpperCase(), reason = gv('revReason');
-  var data = { formType: 'reversal', pin: gv('revPin'), receiptNo: orig.receiptNo, reversalNo: newDocNo(revKind === 'Void' ? 'VD' : 'RT', orig.country, s),
+  var data = { formType: 'reversal', receiptNo: orig.receiptNo, reversalNo: newDocNo(revKind === 'Void' ? 'VD' : 'RT', orig.country, s),
     kind: revKind, reason: reason, refundMethod: method, refundRef: ref, restock: gv('revRestock'),
     lines: revKind === 'Void' ? '' : lines.join('~'), agent: orig.agentId, agentName: orig.agentName || agentName(orig.agentId), date: s.iso, time: s.time };
   btn.disabled = true; say('revMsg', 'warn', 'Asking the office record…');
-  ucSend(UC_LEADS_URL, data, function (res) {
+  admCall(data, function (res) {
     paintRev();
     if (!(res && res.status === 'ok')) {
       say('revMsg', 'bad', res && res.message ? '<b>Not done.</b> ' + esc(res.message)
@@ -1357,19 +1483,120 @@ $('revGo').onclick = function () {
   }, { timeout: 25000 });
 };
 
-/* ── supervisor lookup: any receipt, any device ────────────────────────── */
-var supPin = '';
-$('findGo').onclick = function () {
-  var no = gv('findNo').toUpperCase().replace(/\s+/g, ''), pin = gv('findPin');
-  if (!no || !pin) { say('findMsg', 'bad', 'Enter the receipt number and the supervisor PIN.'); return; }
-  say('findMsg', 'warn', 'Looking in the office record…');
-  ucSend(UC_LEADS_URL, { formType: 'receiptGet', receiptNo: no, pin: pin }, function (res) {
+/* ── ADMIN: one password, full control ────────────────────────────────────
+   The password is hashed on this phone (SHA-256) before it is sent, once, to the office,
+   which answers with a session token. The token is kept ONLY in memory (never saved), is
+   used for every admin call, and is dropped after 10 idle minutes, on Lock, or when this
+   screen is closed. 5 wrong passwords lock admin sign-in for 15 minutes for everyone. */
+function sha256hex(str) {
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  function rot(x, n) { return (x >>> n) | (x << (32 - n)); }
+  var m = unescape(encodeURIComponent(str)), n = m.length, bytes = [], w = [], i, j, o;
+  for (i = 0; i < n; i++) bytes.push(m.charCodeAt(i));
+  bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+  var hi = Math.floor(n * 8 / 0x100000000), lo = (n * 8) >>> 0;
+  bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255, (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+  for (o = 0; o < bytes.length; o += 64) {
+    for (j = 0; j < 16; j++) w[j] = (bytes[o + j * 4] << 24) | (bytes[o + j * 4 + 1] << 16) | (bytes[o + j * 4 + 2] << 8) | bytes[o + j * 4 + 3];
+    for (j = 16; j < 64; j++) {
+      var s0 = rot(w[j - 15], 7) ^ rot(w[j - 15], 18) ^ (w[j - 15] >>> 3), s1 = rot(w[j - 2], 17) ^ rot(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (j = 0; j < 64; j++) {
+      var S1 = rot(e, 6) ^ rot(e, 11) ^ rot(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[j] + w[j]) | 0;
+      var S0 = rot(a, 2) ^ rot(a, 13) ^ rot(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+}
+var ADM = { token: '', last: 0, offset: 0, total: 0 }, ADM_IDLE_MS = 10 * 60000;
+function admCall(data, cb, opts) {
+  data.token = ADM.token; data.device = deviceId();
+  ucSend(UC_LEADS_URL, data, function (res) {
+    if (res && res.needLogin) admLock('The admin session ended. Enter the admin password again.', true);
+    else if (res && res.status === 'ok') ADM.last = Date.now();
+    cb(res);
+  }, opts || { timeout: 20000 });
+}
+function admLock(msg, warn) {
+  var had = ADM.token; ADM.token = '';
+  if (had) ucSend(UC_LEADS_URL, { formType: 'adminLogout', token: had, device: deviceId() }, function () {}, { timeout: 8000 });
+  $('admLocked').hidden = false; $('admOpen').hidden = true; $('admArea').hidden = true;
+  $('admList').innerHTML = ''; $('teamList').innerHTML = ''; $('admCount').textContent = ''; $('admPw').value = ''; $('teamMsg').hidden = true;
+  if (msg) say('admMsg', warn ? 'warn' : 'ok', esc(msg)); else $('admMsg').hidden = true;
+  try { if (current) refreshRev(); } catch (e) {}
+}
+$('admGo').onclick = function () {
+  var pw = $('admPw').value, btn = this;
+  if (!pw) { say('admMsg', 'bad', 'Enter the admin password.'); return; }
+  btn.disabled = true; say('admMsg', 'warn', 'Checking…');
+  ucSend(UC_LEADS_URL, { formType: 'adminLogin', pw: sha256hex('ucadmin:' + pw), device: deviceId() }, function (res) {
+    btn.disabled = false; $('admPw').value = '';
+    if (!(res && res.status === 'ok' && res.token)) {
+      say('admMsg', 'bad', res && res.message ? esc(res.message)
+        : res && res.reason === 'paused' ? 'The office link is not on yet. Run "Test office link now" below first.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v1.9.4.'
+        : 'No connection — admin needs signal.');
+      return;
+    }
+    ADM.token = res.token; ADM.last = Date.now();
+    $('admLocked').hidden = true; $('admOpen').hidden = false; $('admArea').hidden = false; $('admMsg').hidden = true;
+    admLoad(true); loadTeam();
+    try { if (current) refreshRev(); } catch (e) {}
+  }, { timeout: 20000 });
+};
+$('admPw').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('admGo').click(); } };
+$('admLock').onclick = function () { admLock('Admin locked.'); };
+function symOf(cur) { var k = Object.keys(UC_COUNTRIES).filter(function (c) { return UC_COUNTRIES[c].cur === cur; })[0]; return k ? UC_COUNTRIES[k].sym : (cur || ''); }
+function admRow(r) {
+  var note = /void|refund|replace/i.test(r.type), rev = /^(voided|refunded)$/i.test(r.status);
+  var chip = note ? ['b', r.type] : rev ? ['b', r.status] : r.flags ? ['w', 'Review'] : ['', 'Sale'];
+  return '<button type="button" class="hrow" data-no="' + esc(r.receiptNo) + '" data-orig="' + esc(r.original) + '" data-note="' + (note ? 1 : 0) + '">'
+    + '<span class="a"><b>' + esc(r.name || '—') + '</b><small>' + esc(r.receiptNo) + ' · ' + esc(r.date) + ' ' + esc(r.time) + '</small>'
+    + '<small>' + esc(r.items) + (r.agent ? ' · ' + esc(r.agent) : '') + (r.method ? ' · ' + esc(r.method) : '') + (note && r.reason ? ' · ' + esc(r.reason) : '') + '</small></span>'
+    + '<span class="amt">' + esc(money(r.net, symOf(r.currency))) + '</span><span class="chip ' + chip[0] + '">' + esc(chip[1]) + '</span></button>';
+}
+function admLoad(reset) {
+  if (!ADM.token) return;
+  if (reset) { ADM.offset = 0; $('admList').innerHTML = ''; $('admMore').hidden = true; }
+  $('admCount').textContent = 'Loading…';
+  admCall({ formType: 'adminReceipts', q: gv('admQ'), type: gv('admType'), from: gv('admFrom'), to: gv('admTo'), limit: 50, offset: ADM.offset }, function (res) {
+    if (!(res && res.status === 'ok')) { if (ADM.token) $('admCount').textContent = res && res.message ? res.message : 'No connection — the office record needs signal.'; return; }
+    ADM.total = res.total; ADM.offset += res.rows.length;
+    $('admList').insertAdjacentHTML('beforeend', res.rows.map(admRow).join(''));
+    $('admCount').textContent = res.total ? 'Showing ' + ADM.offset + ' of ' + res.total + ' record(s)' : 'No receipts match.';
+    $('admMore').hidden = ADM.offset >= res.total;
+  });
+}
+$('admSearch').onclick = function () { admLoad(true); };
+$('admQ').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); admLoad(true); } };
+['admType', 'admFrom', 'admTo'].forEach(function (id) { $(id).onchange = function () { admLoad(true); }; });
+$('admMore').onclick = function () { admLoad(false); };
+$('admList').onclick = function (e) {
+  var b = e.target.closest('.hrow'); if (!b) return;
+  var no = b.dataset.note === '1' ? b.dataset.orig : b.dataset.no;
+  if (!no) { say('admMsg', 'warn', 'This note does not say which receipt it belongs to.'); return; }
+  openRemote(no, b.dataset.note === '1' ? b.dataset.no : '');
+};
+/* open ANY receipt from the office record (admin only) */
+function openRemote(no, viaNote, who) {
+  var ag = who === 'ag', msgId = ag ? 'agMsg' : 'admMsg';
+  say(msgId, 'warn', 'Opening ' + esc(no) + ' from the office record…');
+  (ag ? agCall : admCall)({ formType: ag ? 'agentReceiptGet' : 'receiptGet', receiptNo: no }, function (res) {
     if (!(res && res.status === 'ok')) {
-      say('findMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — looking up a receipt needs signal.'); return;
+      if (ag ? AG.token : ADM.token) say(msgId, 'bad', res && res.message ? esc(res.message) : 'No connection — opening a receipt needs signal.'); return;
     }
     var q = res.receipt, m = UC_COUNTRIES[q.country] || {}, left = {};
     (res.lines || []).forEach(function (l) { left[l.line] = l.left; });
-    var r = { remote: true, left: left, status: q.status, receiptNo: q.receiptNo,
+    var r = { remote: true, remoteBy: ag ? 'ag' : 'adm', left: left, status: q.status, receiptNo: q.receiptNo,
       invoiceNo: q.invoiceNo && q.invoiceNo !== q.receiptNo ? q.invoiceNo : '', date: q.date, isoDate: q.date, time: q.time,
       ts: new Date(Date.now() - (Number(res.hours) || 0) * 3600000).toISOString(), first: q.first, last: q.last, phone: q.phone,
       email: q.email, country: q.country, location: q.location, cur: q.currency, sym: m.sym || q.currency,
@@ -1378,25 +1605,27 @@ $('findGo').onclick = function () {
       gross: q.gross, discount: q.discount, net: q.net, code: q.code, method: q.method, ref: q.ref, agentId: q.agent, agentName: q.agentName || agentName(q.agent),
       orderRef: q.orderRef || '', channel: q.mpesaChannel || '', payerPhone: String(q.payerPhone || '').replace(/\D/g, ''),
       deliveryDate: q.deliveryDate || '', deliveredAt: q.deliveredAt || (q.deliveryDate ? '' : new Date(Date.now() - (Number(res.hours) || 0) * 3600000).toISOString()) };
-    supPin = pin; $('findPin').value = ''; $('findMsg').hidden = true;
-    openReceipt(r, { kind: 'warn', html: '<b>Office record</b> — issued on another device, ' + Math.floor(res.hours) + ' hours ago.'
-      + (q.status ? ' Status: <b>' + esc(q.status) + '</b>.' : '') });
+    $(msgId).hidden = true;
+    openReceipt(r, { kind: 'warn', html: '<b>Office record</b> — issued ' + Math.floor(res.hours) + ' hours ago'
+      + (viaNote ? ' (opened from note ' + esc(viaNote) + ')' : '') + '.' + (q.status ? ' Status: <b>' + esc(q.status) + '</b>.' : '') });
   }, { timeout: 20000 });
-};
+}
+setInterval(function () { if (ADM.token && Date.now() - ADM.last > ADM_IDLE_MS) admLock('Admin locked after 10 minutes without use.', true); }, 15000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && ADM.token && Date.now() - ADM.last > ADM_IDLE_MS) admLock('Admin locked after 10 minutes without use.', true); });
+['click', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { if (ADM.token) ADM.last = Date.now(); }, true); });
 
 /* ── supervisor: sales team ────────────────────────────────────────────────
    Names live in the Agents tab. A receipt stores the Agent ID, so correcting a
    name never breaks old receipts; switching someone off hides them from the list
-   but keeps their history. The server checks the PIN on every call.          */
-var teamPin = '';
+   but keeps their history. The server checks the admin session on every call.          */
 var rosterBusy = false;
 function refreshRoster(cb) {
-  if (rosterBusy || navigator.onLine === false) { if (cb) cb(false); return; }
+  if (rosterBusy || navigator.onLine === false || !AG.token) { if (cb) cb(false); return; }
   /* until the server is ready, ask at most every 20 minutes: each unanswered ask is logged by the old lead code */
   if (!serverReady() && Date.now() - Number(ls('ucProbeAt') || 0) < 20 * 60000) { if (cb) cb(false); return; }
   if (!serverReady()) ls('ucProbeAt', String(Date.now()));
   rosterBusy = true;
-  ucSend(UC_LEADS_URL, { formType: 'roster' }, function (res) {
+  ucSend(UC_LEADS_URL, { formType: 'roster', token: AG.token }, function (res) {
     rosterBusy = false;
     var ok = !!(res && res.status === 'ok' && Array.isArray(res.agents));
     if (ok) {
@@ -1409,55 +1638,88 @@ function refreshRoster(cb) {
     if (cb) cb(ok);
   }, { timeout: 15000 });
 }
-function loadTeam() {
-  ucSend(UC_LEADS_URL, { formType: 'agentList', pin: teamPin }, function (res) {
+function credBox(what, name, code, pin, extra) {
+  say('teamMsg', 'warn', '<b>' + esc(name) + ' — ' + esc(what) + '</b><br>Sales code <span class="cred">' + esc(code) + '</span><br>One-time PIN <span class="cred">' + esc(pin) + '</span><br>'
+    + 'Write both down and give them to ' + esc(name) + ' now. <b>The PIN is shown only once</b>; they choose their own at first sign-in. This note clears when you lock admin.'
+    + (extra ? '<br>' + esc(extra) : ''));
+}
+function when(v) { var d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function loadTeam(keep) {
+  admCall({ formType: 'agentList' }, function (res) {
     if (!(res && res.status === 'ok')) {
       $('teamList').innerHTML = ''; $('teamAdd').hidden = true;
       say('teamMsg', 'bad', res && res.message ? esc(res.message)
-        : res && res.reason === 'stale' ? 'The office server is running an older script — publish the v1.9 add-on.' : 'No connection — the sales team needs signal.');
+        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v2.0.0.' : 'No connection — the sales team needs signal.');
       return;
     }
-    $('teamMsg').hidden = true; $('teamAdd').hidden = false;
+    if (!keep) $('teamMsg').hidden = true;
+    $('teamAdd').hidden = false;
+    if (res.setupDone === false) say('teamMsg', 'bad', '<b>The sheet has no sign-in columns yet.</b> In Apps Script run <b>ucCodesSetup()</b> once, then tap Refresh sales team.');
     $('teamList').innerHTML = res.agents.map(function (a) {
-      return '<div class="item" data-id="' + esc(a.id) + '"><label>' + esc(a.id) + ' · ' + esc(a.role || '') + '</label>'
+      return '<div class="item" data-id="' + esc(a.id) + '"><label>' + esc(a.id) + ' · ' + esc(a.role || '') + (a.locked ? ' · <b style="color:var(--bad)">LOCKED</b>' : '') + '</label>'
         + '<div class="row"><div><input class="t-name" value="' + esc(a.name) + '" autocomplete="off"></div>'
         + '<div><select class="t-act"><option value="Yes"' + (a.active ? ' selected' : '') + '>Active</option>'
         + '<option value="No"' + (a.active ? '' : ' selected') + '>Switched off</option></select></div></div>'
-        + '<button type="button" class="ghost t-save" style="margin-top:8px">Save</button></div>';
+        + '<div class="row"><div><label>Sales code</label><input class="t-code" value="' + esc(a.code) + '" autocapitalize="characters" autocomplete="off" maxlength="12" placeholder="none yet"></div>'
+        + '<div><label>Pay type</label><select class="t-pay"><option value="">— set —</option>'
+        + '<option' + (a.payType === 'Employee' ? ' selected' : '') + '>Employee</option><option' + (a.payType === 'Contractor' ? ' selected' : '') + '>Contractor</option></select></div></div>'
+        + '<label>KRA PIN</label><input class="t-kra" value="' + esc(a.kraPin) + '" autocapitalize="characters" autocomplete="off" maxlength="11">'
+        + '<p class="hint">' + (a.hasPin ? 'PIN set' + (a.mustChange ? ' — one-time PIN not changed yet' : '') : '<b>No PIN yet</b> — tap Set up sign-in')
+        + (a.lastLogin ? ' · last sign-in ' + esc(when(a.lastLogin) || '') : ' · never signed in') + '</p>'
+        + '<div class="row"><button type="button" class="ghost t-save">Save</button><button type="button" class="ghost t-reset">' + (a.hasPin ? 'Reset PIN' : 'Set up sign-in') + '</button></div>'
+        + (a.locked ? '<button type="button" class="ghost t-unlock" style="margin-top:8px">Unlock now</button>' : '') + '</div>';
     }).join('') || '<p class="hint">No one on the Agents tab yet.</p>';
   }, { timeout: 20000 });
 }
-$('teamLoad').onclick = function () {
-  teamPin = gv('teamPin'); if (!teamPin) { say('teamMsg', 'bad', 'Enter the supervisor PIN.'); return; }
-  $('teamPin').value = ''; say('teamMsg', 'warn', 'Opening…'); loadTeam();
-};
+$('teamLoad').onclick = function () { say('teamMsg', 'warn', 'Opening…'); loadTeam(); };
 $('teamList').onclick = function (e) {
-  var b = e.target.closest('.t-save'); if (!b) return;
-  var box = b.closest('.item'), name = box.querySelector('.t-name').value.trim();
-  b.disabled = true; say('teamMsg', 'warn', 'Saving…');
-  ucSend(UC_LEADS_URL, { formType: 'agentSave', pin: teamPin, agentId: box.dataset.id, name: name,
-      active: box.querySelector('.t-act').value }, function (res) {
-    b.disabled = false;
-    if (!(res && res.status === 'ok')) { say('teamMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — not saved.'); return; }
-    say('teamMsg', 'ok', '<b>' + esc(box.dataset.id) + ' saved.</b> ' + (res.changed && res.changed.length ? esc(res.changed.join(', ')) + '.' : 'No change.'));
-    refreshRoster(); loadTeam();
-  }, { timeout: 20000 });
+  var box = e.target.closest('.item'); if (!box) return;
+  var id = box.dataset.id, nm = box.querySelector('.t-name').value.trim();
+  if (e.target.closest('.t-save')) {
+    var b = e.target.closest('.t-save'); b.disabled = true; say('teamMsg', 'warn', 'Saving…');
+    admCall({ formType: 'agentSave', agentId: id, name: nm, active: box.querySelector('.t-act').value, code: box.querySelector('.t-code').value.trim(),
+        payType: box.querySelector('.t-pay').value, kraPin: box.querySelector('.t-kra').value.trim() }, function (res) {
+      b.disabled = false;
+      if (!(res && res.status === 'ok')) { say('teamMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — not saved.'); return; }
+      say('teamMsg', res.warn ? 'warn' : 'ok', '<b>' + esc(id) + ' saved.</b> ' + (res.changed && res.changed.length ? esc(res.changed.join(', ')) + '.' : 'No change.') + (res.warn ? '<br>' + esc(res.warn) : ''));
+      refreshRoster(); loadTeam(true);
+    }, { timeout: 20000 });
+  } else if (e.target.closest('.t-reset')) {
+    var r = e.target.closest('.t-reset');
+    if (!r.dataset.armed) {                                   // two taps: a reset ends that person's sessions at once
+      r.dataset.armed = '1'; r.dataset.label = r.textContent; r.textContent = 'Tap again to confirm';
+      setTimeout(function () { if (r.dataset.armed) { delete r.dataset.armed; r.textContent = r.dataset.label; } }, 6000); return;
+    }
+    delete r.dataset.armed; r.disabled = true; say('teamMsg', 'warn', 'Making a one-time PIN…');
+    admCall({ formType: 'agentPinReset', agentId: id }, function (res) {
+      r.disabled = false;
+      if (!(res && res.status === 'ok')) { say('teamMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — nothing changed.'); return; }
+      credBox('new one-time PIN', res.name || nm, res.code, res.pin, 'Any session they had open has ended.');
+      loadTeam(true);
+    }, { timeout: 20000 });
+  } else if (e.target.closest('.t-unlock')) {
+    admCall({ formType: 'agentUnlock', agentId: id }, function (res) {
+      if (!(res && res.status === 'ok')) { say('teamMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — not unlocked.'); return; }
+      say('teamMsg', 'ok', '<b>' + esc(id) + ' unlocked.</b> They can try again now.'); loadTeam(true);
+    }, { timeout: 20000 });
+  }
 };
 $('teamAddGo').onclick = function () {
   var name = gv('newAgentName'); if (!name) { say('teamMsg', 'bad', 'Type the new person\'s full name.'); return; }
+  if (!gv('newAgentPay')) { say('teamMsg', 'bad', 'Choose Employee or Contractor — commission is handled differently for each.'); return; }
   var ph = gv('newAgentPhone') ? intlPhone(gv('newAgentPhone'), mkt().dial) : '';
   this.disabled = true; var btn = this; say('teamMsg', 'warn', 'Adding…');
-  ucSend(UC_LEADS_URL, { formType: 'agentSave', pin: teamPin, name: name, role: gv('newAgentRole'), phone: ph }, function (res) {
+  admCall({ formType: 'agentSave', name: name, role: gv('newAgentRole'), phone: ph, payType: gv('newAgentPay'), kraPin: gv('newAgentKra') }, function (res) {
     btn.disabled = false;
     if (!(res && res.status === 'ok')) { say('teamMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — not added.'); return; }
-    $('newAgentName').value = ''; $('newAgentPhone').value = '';
-    say('teamMsg', 'ok', '<b>' + esc(name) + ' added as ' + esc(res.agentId) + '.</b> They now appear under "Sold by" on every phone.');
-    refreshRoster(); loadTeam();
+    $('newAgentName').value = ''; $('newAgentPhone').value = ''; $('newAgentKra').value = ''; $('newAgentPay').value = '';
+    credBox('added as ' + res.agentId, name, res.code, res.pin, res.warn || '');
+    refreshRoster(); loadTeam(true);
   }, { timeout: 20000 });
 };
 
 /* ── office link: shows exactly why receipts are or are not reaching the office ── */
-var UC_BUILD = '1.9.6 · 18 Nov 2026';
+var UC_BUILD = '2.0.0 · 2 Dec 2026';
 function paintLink() {
   var a = store(), w = a.filter(isPending).length, at = ls('ucRosterAt');
   $('linkInfo').innerHTML = 'App ' + esc(UC_BUILD) + ' · device ' + esc(deviceId()) + ' · ' + (STANDALONE ? 'Home Screen app' : (IOS ? 'Safari tab' : 'browser tab')) + ' · ' + a.length + ' receipt(s) stored here' + '<br>Office address …' + esc(UC_LEADS_URL.slice(-18, -5))
@@ -1468,7 +1730,7 @@ $('linkTest').onclick = function () {
   var b = this; b.disabled = true; say('linkMsg', 'warn', 'Asking the office…');
   ls('ucProbeAt', '0');
   ucSend(UC_LEADS_URL, { formType: 'ping' }, function (pg) {
-    ucSend(UC_LEADS_URL, { formType: 'roster' }, function (ro) {
+    ucSend(UC_LEADS_URL, { formType: 'roster', token: AG.token }, function (ro) {
       b.disabled = false;
       var steps = [];
       if (navigator.onLine === false) steps.push('<b>No signal on this phone.</b> Try again with data or Wi-Fi.');
@@ -1477,7 +1739,8 @@ $('linkTest').onclick = function () {
       else if (pg && pg.status === 'ok') steps.push('✗ The office answered with the OLD lead code: the add-on is not in the PUBLISHED version. In Apps Script: Deploy → Manage deployments → this address → New version → Deploy.');
       else steps.push('✗ No answer from the office address (' + esc((pg && pg.reason) || 'unknown') + '). Check the address is a live deployment.');
       var ok = !!(ro && ro.status === 'ok' && Array.isArray(ro.agents));
-      if (ok) {
+      if (ro && ro.needLogin) { ok = true; steps.push('✓ The office answered and requires a sales-person sign-in. Sign in to refresh the team list.'); }
+      else if (ok) {
         var first = !serverReady();
         ls('ucRoster', JSON.stringify(ro.agents)); ls('ucRosterAt', String(Date.now())); fillAgents(ro.agents);
         if (first) { ls('ucServerOk', '1'); registerDevice(); loadCatalog(); }
@@ -1495,7 +1758,7 @@ $('linkTest').onclick = function () {
 
 /* ── history + backup ──────────────────────────────────────────────────── */
 function renderHist() {
-  var a = store().slice().reverse();
+  var a = store().filter(mine).slice().reverse();
   $('devShow').textContent = 'This device: ' + deviceId() + (deviceId().charAt(0) === 'T' ? ' (temporary — it gets its office code the next time it is online)' : '');
   $('histList').innerHTML = a.length ? a.map(function (x) {
     try {
@@ -1516,13 +1779,14 @@ $('histBtn').onclick = function () {
   show('histView');
   try { renderHist(); } catch (e) { $('histList').innerHTML = '<p class="hint" style="color:var(--bad)">Could not list receipts: ' + esc(e.message) + '</p>'; }
   try { paintLink(); } catch (e) { $('linkInfo').textContent = 'Office link details unavailable: ' + e.message; }
+  $('agCard').hidden = !AG.id; if (AG.id && AG.token) agLoad(true);
 };
-$('histBack').onclick = function () { if (current) resetForm(); show('formView'); };
+$('histBack').onclick = function () { admLock(); if (current) resetForm(); gate(); };
 $('csvBtn').onclick = function () {
   var cols = ['receiptNo', 'kind', 'original', 'reason', 'date', 'time', 'first', 'last', 'phone', 'email', 'country', 'location', 'items', 'gross', 'code',
               'discount', 'net', 'cur', 'method', 'ref', 'channel', 'payerPhone', 'orderRef', 'agentId', 'agentName', 'deliveryDate', 'deliveredAt', 'creditCode', 'office'];
   var cell = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  var rows = store().map(function (x) {
+  var rows = store().filter(mine).map(function (x) {
     var r = x.r, o = {}; for (var k in r) o[k] = r[k];
     o.items = itemsLine(r); o.isoDate = r.isoDate; o.orderRef = r.kind ? '' : (r.orderRef || orderRefOf(r.receiptNo)); o.date = r.isoDate; o.office = statusOf(x).chip; o.kind = r.kind || 'Sale';
     if (r.kind) { o.gross = -r.gross; o.discount = -r.discount; o.net = -r.net; }
@@ -1532,6 +1796,111 @@ $('csvBtn').onclick = function () {
   if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: f.name }).catch(function () {});
   else download(f);
 };
+
+/* ── sign-in screens ───────────────────────────────────────────────────────── */
+function paintStrip() {
+  $('agWho').textContent = AG.id ? AG.name + ' · ' + AG.id + (AG.token ? '' : ' · not signed in to the office (receipts still save here)') : 'Not signed in';
+  fillAgents();
+}
+function showLogin(msg, kind) {
+  show('loginView');
+  $('lgPin').value = ''; if (!gv('lgCode')) $('lgCode').value = ls('ucLastCode') || '';
+  if (msg) say('lgMsg', kind || 'warn', esc(msg)); else $('lgMsg').hidden = true;
+  var w = store().filter(isPending).length;
+  $('lgWait').textContent = w ? w + ' receipt(s) on this phone are waiting to reach the office. They send once their owner signs in.' : '';
+  setTimeout(function () { try { (gv('lgCode') ? $('lgPin') : $('lgCode')).focus(); } catch (e) {} }, 50);
+}
+function showPin(forced) {
+  show('pinView'); ['pnOld', 'pnNew', 'pnNew2'].forEach(function (id) { $(id).value = ''; });
+  $('pnCancel').hidden = !!forced; $('pnMsg').hidden = true;
+  $('pnWhy').textContent = forced ? 'You were given a one-time PIN. Choose your own now. Only you should know it.' : 'Choose a new PIN. Sessions open on other phones will end.';
+  $('pnOldNote').textContent = forced ? '(the one-time PIN from the office)' : '';
+}
+function gate(msg, kind) {
+  $('footBar').hidden = false;
+  if (AG.id && AG.mustChange) { showPin(true); $('footBar').hidden = true; return; }
+  if (!agActive()) { showLogin(msg, kind); $('footBar').hidden = true; return; }
+  show('formView'); paintStrip(); badge();
+}
+function afterSignIn(changedPerson) {
+  ls('ucLastAgent', AG.id);
+  if (changedPerson) { try { resetForm(); } catch (e) {} }
+  gate(); registerDevice(); loadCatalog(); refreshRoster();
+  if (store().some(function (x) { return isPending(x) && mine(x); })) syncAll(function () { badge(); if (!$('histView').hidden) renderHist(); });
+}
+$('lgGo').onclick = function () {
+  var code = gv('lgCode').toUpperCase().replace(/\s+/g, ''), pin = $('lgPin').value.replace(/\s+/g, ''), btn = this;
+  if (!code || !pin) { say('lgMsg', 'bad', 'Enter your sales code and your PIN.'); return; }
+  if (navigator.onLine === false) { say('lgMsg', 'bad', '<b>No signal.</b> Signing in needs data or Wi-Fi. If you signed in earlier today you can keep issuing receipts offline.'); return; }
+  btn.disabled = true; say('lgMsg', 'warn', 'Checking…');
+  ucSend(UC_LEADS_URL, { formType: 'agentLogin', code: code, pw: sha256hex('ucagentpin:' + pin), device: deviceId() }, function (res) {
+    btn.disabled = false; $('lgPin').value = '';
+    if (!(res && res.status === 'ok' && res.token && res.agent)) {
+      say('lgMsg', 'bad', res && res.message ? esc(res.message)
+        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.0.0.'
+        : 'No connection — signing in needs signal.');
+      return;
+    }
+    var prev = AG.id, id = String(res.agent.id).toUpperCase();
+    AG.token = res.token; AG.id = id; AG.name = res.agent.name; AG.payType = res.agent.payType || ''; AG.start = Date.now(); AG.mustChange = !!res.agent.mustChange; agSave();
+    ls('ucLastCode', code); ls('ucServerOk', '1'); paintNet();
+    if (AG.mustChange) { gate(); return; }
+    afterSignIn(prev && prev !== id);
+  }, { timeout: 20000 });
+};
+$('lgPin').onkeydown = $('lgCode').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('lgGo').click(); } };
+$('lgAdmin').onclick = function () { $('histBtn').click(); };
+$('agPinBtn').onclick = function () { if (!AG.token) { gate('Sign in first, then change your PIN.', 'warn'); return; } showPin(false); };
+$('pnCancel').onclick = function () { gate(); };
+$('pnGo').onclick = function () {
+  var old = $('pnOld').value.replace(/\s+/g, ''), n1 = $('pnNew').value.replace(/\s+/g, ''), n2 = $('pnNew2').value.replace(/\s+/g, ''), btn = this;
+  var weak = /^(\d)\1+$/.test(n1) || '01234567890123'.indexOf(n1) >= 0 || '98765432109876'.indexOf(n1) >= 0;
+  if (!old) { say('pnMsg', 'bad', 'Enter your current PIN.'); return; }
+  if (!/^\d{6,10}$/.test(n1)) { say('pnMsg', 'bad', 'The new PIN must be 6 to 10 digits.'); return; }
+  if (weak) { say('pnMsg', 'bad', 'That PIN is too easy to guess (like 111111 or 123456). Choose another.'); return; }
+  if (n1 !== n2) { say('pnMsg', 'bad', 'The two new PINs do not match.'); return; }
+  if (n1 === old) { say('pnMsg', 'bad', 'The new PIN must be different from the current one.'); return; }
+  if (navigator.onLine === false) { say('pnMsg', 'bad', 'Changing a PIN needs signal.'); return; }
+  btn.disabled = true; say('pnMsg', 'warn', 'Saving…');
+  agCall({ formType: 'agentChangePin', oldPw: sha256hex('ucagentpin:' + old), newPw: sha256hex('ucagentpin:' + n1) }, function (res) {
+    btn.disabled = false;
+    if (!(res && res.status === 'ok' && res.token)) { say('pnMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — PIN not changed.'); return; }
+    ['pnOld', 'pnNew', 'pnNew2'].forEach(function (id) { $(id).value = ''; });
+    AG.token = res.token; AG.start = Date.now(); AG.mustChange = false; agSave(); afterSignIn(false);
+  });
+};
+$('agOut').onclick = function () {
+  var t = AG.token; if (t) ucSend(UC_LEADS_URL, { formType: 'agentLogout', token: t, device: deviceId() }, function () {}, { timeout: 8000 });
+  admLock(); try { resetForm(); } catch (e) {}
+  AG.token = ''; AG.id = ''; AG.name = ''; AG.payType = ''; AG.start = 0; AG.mustChange = false; agSave();
+  $('agList').innerHTML = ''; $('agCount').textContent = ''; badge(); fillAgents();
+  gate('Signed out.', 'ok');
+};
+
+/* ── my receipts, from the office record (only this person's) ── */
+var AGH = { offset: 0, total: 0 };
+function agLoad(reset) {
+  if (!AG.token) { $('agCount').textContent = 'Sign in to see your office record.'; return; }
+  if (reset) { AGH.offset = 0; $('agList').innerHTML = ''; $('agMore').hidden = true; }
+  $('agCount').textContent = 'Loading…';
+  agCall({ formType: 'agentReceipts', q: gv('agQ'), limit: 30, offset: AGH.offset }, function (res) {
+    if (!(res && res.status === 'ok')) { if (AG.token) $('agCount').textContent = res && res.message ? res.message : 'No connection — the office record needs signal.'; return; }
+    AGH.total = res.total; AGH.offset += res.rows.length;
+    $('agList').insertAdjacentHTML('beforeend', res.rows.map(admRow).join(''));
+    $('agCount').textContent = res.total ? 'Showing ' + AGH.offset + ' of ' + res.total + ' record(s)' : 'Nothing issued in your name yet.';
+    $('agMore').hidden = AGH.offset >= res.total;
+  });
+}
+$('agSearch').onclick = function () { agLoad(true); };
+$('agQ').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); agLoad(true); } };
+$('agMore').onclick = function () { agLoad(false); };
+$('agList').onclick = function (e) {
+  var b = e.target.closest('.hrow'); if (!b) return;
+  var no = b.dataset.note === '1' ? b.dataset.orig : b.dataset.no;
+  if (!no) { say('agMsg', 'warn', 'This note does not say which receipt it belongs to.'); return; }
+  openRemote(no, b.dataset.note === '1' ? b.dataset.no : '', 'ag');
+};
+
 
 /* ── init ──────────────────────────────────────────────────────────────── */
 function paintNet() {
@@ -1544,7 +1913,7 @@ $('country').value = ls('ucLastCountry') || 'Kenya';
 $('location').value = ls('ucLastLocation') || '';
 $('country').addEventListener('change', function () {
   if (applied) { clearCode(true); say('codeMsg', 'warn', 'Country changed — check the code again.'); }
-  [].forEach.call(document.querySelectorAll('.item'), applyCatalog);      // prices follow the currency
+  [].forEach.call(document.querySelectorAll('#items .item'), applyCatalog);      // prices follow the currency
   paintTotals(); paintOrderRef();
 });
 $('phone').addEventListener('change', function () { if (applied) { clearCode(true); say('codeMsg', 'warn', 'Phone changed — check the code again.'); } });
@@ -1560,14 +1929,14 @@ refreshRoster();
 var catBusy = false;
 function loadCatalog() {
   if (catBusy || navigator.onLine === false) return; catBusy = true;
-  ucSend(UC_LEADS_URL, { formType: 'catalog' }, function (res) {
+  ucSend(UC_LEADS_URL, { formType: 'catalog', token: AG.token }, function (res) {
     catBusy = false;
     if (!(res && res.status === 'ok' && Array.isArray(res.products) && res.products.length)) return;
     var before = ls('ucCatalog');
     CAT = res.products; ls('ucCatalog', JSON.stringify(CAT));
     if (before === JSON.stringify(CAT)) return;
     if (!readItems().some(function (i) { return i.product; })) { $('items').innerHTML = ''; addItem(); }
-    else [].forEach.call(document.querySelectorAll('.item'), applyCatalog);   // new prices/stock on lines already chosen
+    else [].forEach.call(document.querySelectorAll('#items .item'), applyCatalog);   // new prices/stock on lines already chosen
     paintTotals();
   }, { timeout: 15000 });
 }
@@ -1577,6 +1946,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 if (store().some(isPending) && navigator.onLine !== false) syncAll();
 window.addEventListener('online', function () { paintNet(); loadCatalog(); refreshRoster(); if (store().some(isPending)) syncAll(function () { if (!$('histView').hidden) renderHist(); }); });
 window.addEventListener('offline', paintNet);
+gate();
 /* The service worker is what lets a phone OPEN the app with no signal. It only
    exists on a hosted https copy; a file opened straight from a laptop needs none. */
 /* ── phone install + keep data safe ─────────────────────────────────────────
