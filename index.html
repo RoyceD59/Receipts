@@ -107,6 +107,13 @@
 
   .pinbox{letter-spacing:6px;font-size:20px;text-align:center;font-weight:700}
   .agstrip{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:13px}
+  .ld{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;margin:0 0 10px}
+  .ld .hd{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .ld small{display:block;opacity:.85;margin-top:3px}
+  .ld.gone{opacity:.7} .ld .due.warn{color:#FFD08A;font-weight:700} .ld .due.bad{color:var(--bad);font-weight:700}
+  .ld .acts{display:flex;gap:8px;margin-top:10px} .ld .acts button{width:auto;flex:1;padding:9px 10px;font-size:13.5px;margin:0}
+  .ld .frm{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  .ld input,.ld select{width:100%;margin-bottom:8px}
   .agstrip b{flex:1;min-width:120px} .agstrip button{width:auto;flex:none;padding:6px 12px;font-size:12.5px;margin:0}
   .cred{font:700 22px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px}
   @media (prefers-color-scheme:dark){
@@ -299,6 +306,38 @@
   </div>
 </div>
 
+<!-- ═════════════════════ LEADS VIEW ═════════════════════ -->
+<div id="leadsView" class="noprint" hidden>
+  <header class="top">
+    <h1>My leads</h1>
+    <p>A lead you capture is yours for <b>60 days</b>. Log a follow-up at least every <b>14 days</b>, or it is released to the office, which decides who gets it next. Needs signal.</p>
+  </header>
+  <div class="agstrip"><b id="ldWho"></b><button type="button" class="ghost" id="ldRefresh">Refresh</button></div>
+  <div class="card">
+    <h2>Add a lead</h2>
+    <label for="ldName">Customer name <span class="req">*</span></label>
+    <input id="ldName" autocomplete="off">
+    <label for="ldPhone">Phone <span class="req">*</span></label>
+    <input id="ldPhone" type="tel" inputmode="tel" autocomplete="off">
+    <label for="ldInterest">Interested in <span class="opt">(optional)</span></label>
+    <input id="ldInterest" autocomplete="off" placeholder="e.g. Under-sink filter, school tap">
+    <div class="row">
+      <div><label for="ldValue">Expected value <span class="opt">(KES, optional)</span></label><input id="ldValue" type="number" inputmode="numeric" min="0"></div>
+    </div>
+    <label for="ldNotes">Notes <span class="opt">(optional)</span></label>
+    <input id="ldNotes" autocomplete="off">
+    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ldConsent" style="width:auto;margin-top:3px"><span>The customer agreed to be contacted about Ultra Clear products.</span></label>
+    <button class="go" id="ldAdd" style="margin-top:12px">Save lead</button>
+    <div id="ldMsg" class="msg" hidden></div>
+  </div>
+  <div class="card">
+    <h2>Your leads</h2>
+    <p class="hint" id="ldCount" style="margin-top:0"></p>
+    <div id="ldList"></div>
+  </div>
+  <button class="go" id="ldBack">Back to new receipt</button>
+</div>
+
 <!-- ═════════════════════ HISTORY VIEW ═════════════════════ -->
 <div id="histView" class="noprint" hidden>
   <header class="top">
@@ -374,6 +413,22 @@
       </div>
       <div id="teamMsg" class="msg" hidden></div>
     </div>
+    <div class="card" id="admLeadCard">
+      <h2>Leads · reassignment <span class="chip w" id="admLeadBadge" hidden></span></h2>
+      <p class="hint" style="margin-top:0">A lead with no follow-up for 14 days is released and waits here for you to give it to someone. You can give it to anyone, including the person who lost it. (A 90-day bar can be switched on later.) Website and WhatsApp leads are assigned automatically.</p>
+      <button class="ghost" id="admLeadLoad">Refresh leads</button>
+      <h3 style="margin:14px 0 6px;font-size:14px">Waiting for a new owner</h3>
+      <div id="admPool"></div>
+      <h3 style="margin:14px 0 6px;font-size:14px">All leads</h3>
+      <div style="display:flex;gap:8px">
+        <input id="admLeadQ" placeholder="Name, phone, owner" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <select id="admLeadSt" style="width:auto;flex:none"><option value="">All</option><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="won">Won</option><option value="lost">Lost</option></select>
+        <button type="button" class="ghost" id="admLeadSearch" style="width:auto;flex:none;padding:0 14px">Go</button>
+      </div>
+      <p class="hint" id="admLeadCount"></p>
+      <div id="admLeadList"></div>
+      <div id="admLeadMsg" class="msg" hidden></div>
+    </div>
   </div>
   <div class="card">
     <h2>Office link</h2>
@@ -387,6 +442,7 @@
 
 <div class="noprint" id="footBar">
   <button class="ghost" id="syncBtn" style="margin-top:12px" hidden>Send waiting receipts now</button>
+  <button class="ghost" id="ldBtn" style="margin-top:10px" hidden>My leads</button>
   <button class="ghost" id="histBtn" style="margin-top:10px">Receipts on this device</button>
   <div class="pend" id="pend"></div>
 </div>
@@ -1065,7 +1121,7 @@ $('rf').addEventListener('submit', function (ev) {
 });
 
 function show(view) {
-  ['formView', 'receiptView', 'histView', 'loginView', 'pinView'].forEach(function (v) { $(v).hidden = v !== view; });
+  ['formView', 'receiptView', 'histView', 'loginView', 'pinView', 'leadsView'].forEach(function (v) { $(v).hidden = v !== view; });
   $('footBar').hidden = view === 'loginView' || view === 'pinView';
   window.scrollTo(0, 0);
 }
@@ -1530,7 +1586,7 @@ function admLock(msg, warn) {
   var had = ADM.token; ADM.token = '';
   if (had) ucSend(UC_LEADS_URL, { formType: 'adminLogout', token: had, device: deviceId() }, function () {}, { timeout: 8000 });
   $('admLocked').hidden = false; $('admOpen').hidden = true; $('admArea').hidden = true;
-  $('admList').innerHTML = ''; $('teamList').innerHTML = ''; $('admCount').textContent = ''; $('admPw').value = ''; $('teamMsg').hidden = true;
+  $('admList').innerHTML = ''; $('admPool').innerHTML = ''; $('admLeadList').innerHTML = ''; $('admLeadBadge').hidden = true; $('teamList').innerHTML = ''; $('admCount').textContent = ''; $('admPw').value = ''; $('teamMsg').hidden = true;
   if (msg) say('admMsg', warn ? 'warn' : 'ok', esc(msg)); else $('admMsg').hidden = true;
   try { if (current) refreshRev(); } catch (e) {}
 }
@@ -1543,13 +1599,13 @@ $('admGo').onclick = function () {
     if (!(res && res.status === 'ok' && res.token)) {
       say('admMsg', 'bad', res && res.message ? esc(res.message)
         : res && res.reason === 'paused' ? 'The office link is not on yet. Run "Test office link now" below first.'
-        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v1.9.4.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v2.2.0.'
         : 'No connection — admin needs signal.');
       return;
     }
     ADM.token = res.token; ADM.last = Date.now();
     $('admLocked').hidden = true; $('admOpen').hidden = false; $('admArea').hidden = false; $('admMsg').hidden = true;
-    admLoad(true); loadTeam();
+    admLoad(true); loadTeam(); admLeadsLoad();
     try { if (current) refreshRev(); } catch (e) {}
   }, { timeout: 20000 });
 };
@@ -1719,7 +1775,7 @@ $('teamAddGo').onclick = function () {
 };
 
 /* ── office link: shows exactly why receipts are or are not reaching the office ── */
-var UC_BUILD = '2.0.0 · 2 Dec 2026';
+var UC_BUILD = '2.2.0 · 3 Dec 2026';
 function paintLink() {
   var a = store(), w = a.filter(isPending).length, at = ls('ucRosterAt');
   $('linkInfo').innerHTML = 'App ' + esc(UC_BUILD) + ' · device ' + esc(deviceId()) + ' · ' + (STANDALONE ? 'Home Screen app' : (IOS ? 'Safari tab' : 'browser tab')) + ' · ' + a.length + ' receipt(s) stored here' + '<br>Office address …' + esc(UC_LEADS_URL.slice(-18, -5))
@@ -1820,12 +1876,12 @@ function gate(msg, kind) {
   $('footBar').hidden = false;
   if (AG.id && AG.mustChange) { showPin(true); $('footBar').hidden = true; return; }
   if (!agActive()) { showLogin(msg, kind); $('footBar').hidden = true; return; }
-  show('formView'); paintStrip(); badge();
+  show('formView'); paintStrip(); badge(); $('ldBtn').hidden = !AG.token;
 }
 function afterSignIn(changedPerson) {
   ls('ucLastAgent', AG.id);
   if (changedPerson) { try { resetForm(); } catch (e) {} }
-  gate(); registerDevice(); loadCatalog(); refreshRoster();
+  gate(); registerDevice(); loadCatalog(); refreshRoster(); ldPoll();
   if (store().some(function (x) { return isPending(x) && mine(x); })) syncAll(function () { badge(); if (!$('histView').hidden) renderHist(); });
 }
 $('lgGo').onclick = function () {
@@ -1837,7 +1893,7 @@ $('lgGo').onclick = function () {
     btn.disabled = false; $('lgPin').value = '';
     if (!(res && res.status === 'ok' && res.token && res.agent)) {
       say('lgMsg', 'bad', res && res.message ? esc(res.message)
-        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.0.0.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.2.0.'
         : 'No connection — signing in needs signal.');
       return;
     }
@@ -1873,7 +1929,7 @@ $('agOut').onclick = function () {
   var t = AG.token; if (t) ucSend(UC_LEADS_URL, { formType: 'agentLogout', token: t, device: deviceId() }, function () {}, { timeout: 8000 });
   admLock(); try { resetForm(); } catch (e) {}
   AG.token = ''; AG.id = ''; AG.name = ''; AG.payType = ''; AG.start = 0; AG.mustChange = false; agSave();
-  $('agList').innerHTML = ''; $('agCount').textContent = ''; badge(); fillAgents();
+  $('agList').innerHTML = ''; $('agCount').textContent = ''; $('ldList').innerHTML = ''; $('ldBtn').hidden = true; badge(); fillAgents();
   gate('Signed out.', 'ok');
 };
 
@@ -1901,6 +1957,146 @@ $('agList').onclick = function (e) {
   openRemote(no, b.dataset.note === '1' ? b.dataset.no : '', 'ag');
 };
 
+
+
+/* ── leads (stage 2): the sales person's own list ───────────────────────────── */
+function fmtD(ms) { return ms ? new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+function isoIn(days) { var d = new Date(Date.now() + days * 86400000); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+var LD = { rows: [], counts: null };
+function ldPaintBtn() {
+  var c = LD.counts, b = $('ldBtn'); if (!AG.token) { b.hidden = true; return; }
+  b.hidden = false;
+  b.textContent = 'My leads' + (c ? ' (' + c.open + (c.dueSoon ? ' · ' + c.dueSoon + ' due soon' : '') + ')' : '');
+}
+function ldPoll() {
+  if (!AG.token || navigator.onLine === false) { ldPaintBtn(); return; }
+  agCall({ formType: 'agentLeads' }, function (res) { if (res && res.status === 'ok') { LD.counts = res.counts; LD.rows = res.rows; } ldPaintBtn(); }, { timeout: 15000 });
+}
+function ldCard(r) {
+  var open = r.status === 'new' || r.status === 'contacted' || r.status === 'quoted', out = '';
+  var due = r.followupDaysLeft, dueCls = due != null && due <= 3 ? (due <= 1 ? 'bad' : 'warn') : '';
+  var chipCls = open ? (dueCls ? 'w' : '') : 'b', label = r.status === 'released' ? 'Released' : r.status.charAt(0).toUpperCase() + r.status.slice(1);
+  out += '<div class="ld' + (open ? '' : ' gone') + '" data-id="' + esc(r.id) + '"><div class="hd"><b>' + esc(r.name) + '</b><span class="chip ' + chipCls + '">' + esc(label) + '</span></div>';
+  if (r.youWereReleased) {
+    out += '<small class="due bad">Released after ' + 14 + ' days without a follow-up. ' + (r.barredUntil ? 'You cannot take this customer back until ' + esc(fmtD(r.barredUntil)) + '.' : 'The office will decide who gets this customer next.') + '</small></div>';
+    return out;
+  }
+  out += '<small>' + (open ? '<a href="tel:' + esc(r.phone.replace(/[^\d+]/g, '')) + '" style="color:inherit">' + esc(r.phone) + '</a>' : esc(r.phone)) + (r.interest ? ' · ' + esc(r.interest) : '') + (r.estValue ? ' · KES ' + Math.round(r.estValue).toLocaleString('en-US') : '') + '</small>';
+  if (r.orders) out += '<small>Bought before: ' + r.orders + ' order(s)' + (r.lifetimeKes ? ' · KES ' + r.lifetimeKes.toLocaleString('en-US') : '') + (r.otherCurrencies ? ' · ' + esc(r.otherCurrencies) : '') + '</small>';
+  if (open) {
+    out += '<small class="due ' + dueCls + '">' + (due <= 0 ? 'Follow-up overdue — log one today' : 'Follow up within ' + due + ' day' + (due === 1 ? '' : 's')) + (r.nextAction ? ' · planned ' + esc(r.nextAction) : '') + ' · yours for ' + r.ownDaysLeft + ' more day' + (r.ownDaysLeft === 1 ? '' : 's') + '</small>';
+    out += '<div class="acts"><button type="button" class="ghost" data-act="fu">Log follow-up</button></div>'
+      + '<div class="frm" hidden><input class="fuOut" placeholder="What happened? (required)" autocomplete="off">'
+      + '<input class="fuNext" type="date" min="' + isoIn(0) + '" max="' + isoIn(30) + '" value="' + isoIn(3) + '">'
+      + '<select class="fuSt"><option value="">Keep as it is</option><option value="contacted">Contacted</option><option value="quoted">Quote sent</option></select>'
+      + '<div class="acts"><button type="button" class="go" data-act="fuSave">Save follow-up</button><button type="button" class="ghost" data-act="lost">Mark lost</button></div>'
+      + '<div class="msg fuMsg" hidden></div></div>';
+  } else if (r.status === 'won') out += '<small>Won — receipt ' + esc(r.wonReceipt) + '</small>';
+  return out + '</div>';
+}
+function ldLoad() {
+  $('ldWho').textContent = AG.name ? AG.name + ' · ' + AG.id : '';
+  if (!AG.token) { $('ldCount').textContent = 'Sign in to see your leads.'; return; }
+  $('ldCount').textContent = 'Loading…';
+  agCall({ formType: 'agentLeads' }, function (res) {
+    if (!(res && res.status === 'ok')) { if (AG.token) $('ldCount').textContent = res && res.message ? res.message : 'No connection — leads need signal.'; return; }
+    LD.counts = res.counts; LD.rows = res.rows; ldPaintBtn();
+    var c = res.counts;
+    $('ldCount').textContent = res.rows.length ? c.open + ' open · ' + c.won + ' won · ' + c.lost + ' lost' + (c.released ? ' · ' + c.released + ' released' : '') + (c.dueSoon ? ' · ' + c.dueSoon + ' need a follow-up within 3 days' : '') : 'No leads yet. Add your first one above.';
+    $('ldList').innerHTML = res.rows.map(ldCard).join('');
+  });
+}
+$('ldBtn').onclick = function () { show('leadsView'); ldLoad(); };
+$('ldBack').onclick = function () { gate(); };
+$('ldRefresh').onclick = ldLoad;
+$('ldAdd').onclick = function () {
+  var btn = this;
+  if (navigator.onLine === false) { say('ldMsg', 'bad', 'Saving a lead needs signal, so the office can check the customer is not already registered.'); return; }
+  if (!gv('ldName') || !gv('ldPhone')) { say('ldMsg', 'bad', 'Enter the customer\'s name and phone number.'); return; }
+  if (!$('ldConsent').checked) { say('ldMsg', 'bad', 'Tick the box to confirm the customer agreed to be contacted.'); return; }
+  btn.disabled = true; say('ldMsg', 'warn', 'Saving…');
+  agCall({ formType: 'leadAdd', name: gv('ldName'), phone: gv('ldPhone'), interest: gv('ldInterest'), estValue: gv('ldValue'), notes: gv('ldNotes'), consent: 'yes' }, function (res) {
+    btn.disabled = false;
+    if (!(res && res.status === 'ok')) { say('ldMsg', 'bad', res && res.message ? esc(res.message) : 'No connection — the lead was not saved.'); return; }
+    say('ldMsg', 'ok', esc(res.message || 'Saved.'));
+    if (!res.existing) ['ldName', 'ldPhone', 'ldInterest', 'ldValue', 'ldNotes'].forEach(function (id) { $(id).value = ''; });
+    $('ldConsent').checked = false; ldLoad();
+  });
+};
+$('ldList').onclick = function (e) {
+  var b = e.target.closest('button[data-act]'); if (!b) return;
+  var card = b.closest('.ld'), id = card.dataset.id, act = b.dataset.act, frm = card.querySelector('.frm'), msg = card.querySelector('.fuMsg');
+  if (act === 'fu') { frm.hidden = !frm.hidden; return; }
+  var data = { formType: 'leadFollowup', leadId: id, outcome: card.querySelector('.fuOut').value, nextDate: card.querySelector('.fuNext').value, status: card.querySelector('.fuSt').value };
+  if (act === 'lost') {
+    if (card.querySelector('.fuOut').value.replace(/\s+/g, '').length < 4) { msg.hidden = false; msg.className = 'msg bad fuMsg'; msg.textContent = 'Say why the lead is lost, in the box above.'; return; }
+    if (!confirm('Mark this lead as lost? You cannot reopen it.')) return;
+    data.status = 'lost'; data.nextDate = '';
+  }
+  if (navigator.onLine === false) { msg.hidden = false; msg.className = 'msg bad fuMsg'; msg.textContent = 'A follow-up needs signal.'; return; }
+  b.disabled = true; msg.hidden = false; msg.className = 'msg warn fuMsg'; msg.textContent = 'Saving…';
+  agCall(data, function (res) {
+    b.disabled = false;
+    if (!(res && res.status === 'ok')) { msg.className = 'msg bad fuMsg'; msg.textContent = res && res.message ? res.message : 'No connection — not saved.'; return; }
+    ldLoad();
+  });
+};
+
+/* ── leads (stage 2): the admin's reassignment tab ──────────────────────────── */
+var ADL = { agents: [], pool: [], rows: [] };
+function admLeadForm(r, pool) {
+  var opts = ADL.agents.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + ' · ' + a.open + ' open</option>'; }).join('');
+  return '<div class="frm"' + (pool ? '' : ' hidden') + '><select class="asTo"><option value="">— give to —</option>' + opts + '</select>'
+    + '<input class="asWhy" placeholder="Reason (kept in the lead log)" autocomplete="off">'
+    + '<label class="asOvL" style="display:none;gap:8px;align-items:flex-start"><input type="checkbox" class="asOv" style="width:auto;margin-top:3px"><span>Override the 90-day bar for this person</span></label>'
+    + '<button type="button" class="go" data-act="asGo">Assign</button><div class="msg asMsg" hidden></div></div>';
+}
+function admLeadCard(r, pool) {
+  var open = r.status === 'new' || r.status === 'contacted' || r.status === 'quoted';
+  var chip = pool ? ['w', 'Needs owner'] : [open ? '' : 'b', r.status.charAt(0).toUpperCase() + r.status.slice(1)];
+  return '<div class="ld' + (pool ? '' : (open ? '' : ' gone')) + '" data-id="' + esc(r.id) + '" data-barred="' + esc((r.barred || []).join('|')) + '"><div class="hd"><b>' + esc(r.name) + '</b><span class="chip ' + chip[0] + '">' + chip[1] + '</span></div>'
+    + '<small>' + esc(r.phone) + (r.interest ? ' · ' + esc(r.interest) : '') + ' · ' + esc(r.source) + ' · ' + esc(r.id) + '</small>'
+    + (pool ? '<small>' + (r.releasedFrom ? 'Released from ' + esc(r.releasedFrom) + ' on ' + esc(fmtD(r.releasedAt)) : 'Waiting since ' + esc(fmtD(r.releasedAt || r.capturedAt))) + (r.barred && r.barred.length ? ' · barred: ' + esc(r.barred.join(', ')) : '') + '</small>'
+      : '<small>Owner: ' + esc(r.ownerName || r.ownerId || '—') + (open && r.followupDaysLeft != null ? ' · follow-up due in ' + r.followupDaysLeft + ' day(s)' : '') + (r.wonReceipt ? ' · receipt ' + esc(r.wonReceipt) : '') + '</small>')
+    + (pool ? admLeadForm(r, true) : (open || r.status === 'released' ? '<div class="acts"><button type="button" class="ghost" data-act="as">Reassign</button></div>' + admLeadForm(r, false) : ''))
+    + '</div>';
+}
+function admLeadsLoad() {
+  if (!ADM.token) return;
+  $('admLeadCount').textContent = 'Loading…';
+  admCall({ formType: 'adminLeads', q: gv('admLeadQ'), leadStatus: gv('admLeadSt') }, function (res) {
+    if (!(res && res.status === 'ok')) { if (ADM.token) $('admLeadCount').textContent = res && res.message ? res.message : 'No connection — leads need signal.'; return; }
+    ADL.agents = res.agents; ADL.pool = res.pool; ADL.rows = res.rows;
+    var n = res.counts.pool; $('admLeadBadge').hidden = !n; $('admLeadBadge').textContent = n + ' need' + (n === 1 ? 's' : '') + ' an owner';
+    $('admPool').innerHTML = res.pool.length ? res.pool.map(function (r) { return admLeadCard(r, true); }).join('') : '<p class="hint">Nothing waiting. Every lead has an owner.</p>';
+    $('admLeadList').innerHTML = res.rows.map(function (r) { return admLeadCard(r, false); }).join('');
+    $('admLeadCount').textContent = res.counts.open + ' open · ' + res.counts.won + ' won · ' + res.counts.lost + ' lost';
+    if (n) say('admMsg', 'warn', '<b>' + n + ' lead' + (n === 1 ? '' : 's') + '</b> need' + (n === 1 ? 's' : '') + ' a new owner — see "Leads · reassignment" below.');
+  });
+}
+$('admLeadLoad').onclick = admLeadsLoad; $('admLeadSearch').onclick = admLeadsLoad;
+$('admLeadQ').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); admLeadsLoad(); } };
+$('admLeadSt').onchange = admLeadsLoad;
+function admLeadBarSync(card) {
+  var to = card.querySelector('.asTo'); if (!to) return;
+  var hit = (card.dataset.barred || '').split('|').some(function (x) { return to.value && x.indexOf(to.value + ' ') === 0; });
+  card.querySelector('.asOvL').style.display = hit ? 'flex' : 'none'; if (!hit) card.querySelector('.asOv').checked = false;
+}
+function admLeadClick(e) {
+  var b = e.target.closest('button[data-act]'); if (!b) return;
+  var card = b.closest('.ld'), act = b.dataset.act, msg = card.querySelector('.asMsg');
+  if (act === 'as') { var f = card.querySelector('.frm'); f.hidden = !f.hidden; return; }
+  var to = card.querySelector('.asTo').value, why = card.querySelector('.asWhy').value;
+  if (!to) { msg.hidden = false; msg.className = 'msg bad asMsg'; msg.textContent = 'Choose who gets this lead.'; return; }
+  b.disabled = true; msg.hidden = false; msg.className = 'msg warn asMsg'; msg.textContent = 'Saving…';
+  admCall({ formType: 'leadAssign', leadId: card.dataset.id, agentId: to, reason: why, override: card.querySelector('.asOv').checked ? 'yes' : '' }, function (res) {
+    b.disabled = false;
+    if (!(res && res.status === 'ok')) { msg.className = 'msg bad asMsg'; msg.textContent = res && res.message ? res.message : 'No connection — not assigned.'; if (res && res.barred) { card.querySelector('.asOvL').style.display = 'flex'; } return; }
+    admLeadsLoad(); if (!$('admMsg').hidden) $('admMsg').hidden = true;
+  });
+}
+$('admPool').onclick = admLeadClick; $('admLeadList').onclick = admLeadClick;
+$('admPool').onchange = $('admLeadList').onchange = function (e) { var c = e.target.closest('.ld'); if (c && e.target.classList.contains('asTo')) admLeadBarSync(c); };
 
 /* ── init ──────────────────────────────────────────────────────────────── */
 function paintNet() {
