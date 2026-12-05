@@ -114,6 +114,15 @@
   .ld .acts{display:flex;gap:8px;margin-top:10px} .ld .acts button{width:auto;flex:1;padding:9px 10px;font-size:13.5px;margin:0}
   .ld .frm{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
   .ld input,.ld select{width:100%;margin-bottom:8px}
+  .tgnums{display:flex;gap:10px;margin-top:8px} .tgnums div{flex:1;min-width:0} .tgnums span{display:block;font-size:11.5px;color:var(--mute)}
+  .tgnums b{display:block;font-size:20px;line-height:1.25;word-break:break-word}
+  .tgbar{position:relative;height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:12px 0 6px}
+  .tgbar i{display:block;height:100%;background:var(--ok);border-radius:8px} .tgbar.w i{background:var(--warn)} .tgbar.b i{background:var(--bad)}
+  .tgbar u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55;text-decoration:none}
+  .tgline{font-size:15px;margin:6px 0 2px} .tgsub{display:block;font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.5}
+  .tgnav{display:flex;gap:8px;align-items:center;margin-bottom:10px} .tgnav b{flex:1;text-align:center;font-size:15px} .tgnav button{width:auto;flex:none;padding:8px 14px;margin:0}
+  .tghist{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .tghist span:nth-child(2){flex:1;text-align:right;padding-right:6px}
   .agstrip b{flex:1;min-width:120px} .agstrip button{width:auto;flex:none;padding:6px 12px;font-size:12.5px;margin:0}
   .cred{font:700 22px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px}
   @media (prefers-color-scheme:dark){
@@ -125,6 +134,10 @@
     body{background:#fff} .noprint{display:none!important}
     .wrap{padding:0;max-width:none} #paper{border:0;padding:0}
   }
+  .cmrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line,#e5e5e5);font-size:13px}
+  .cmrow b{white-space:nowrap}
+  .cmbig{font-size:22px;font-weight:800;margin:2px 0}
+  .cmln{font-size:12px;color:var(--mut,#666);padding:3px 0}
 </style>
 </head>
 <body>
@@ -338,6 +351,32 @@
   <button class="go" id="ldBack">Back to new receipt</button>
 </div>
 
+<!-- ═════════════════════ TARGET VIEW ═════════════════════ -->
+<div id="targetView" class="noprint" hidden>
+  <header class="top">
+    <h1>My target</h1>
+    <p>What you have sold this month against the target the office set for you. Counts issued receipts only; voids and refunds are taken off. Needs signal.</p>
+  </header>
+  <div class="agstrip"><b id="tgWho"></b><button type="button" class="ghost" id="tgRefresh">Refresh</button></div>
+  <div class="card">
+    <div class="tgnav"><button type="button" class="ghost" id="tgPrev" aria-label="Earlier month">‹</button><b id="tgMonth"></b><button type="button" class="ghost" id="tgNext" aria-label="Later month">›</button></div>
+    <div id="tgBody"><p class="hint" style="margin-top:0">Loading…</p></div>
+  </div>
+  <div class="card" id="cmCard">
+    <h2>My commission</h2>
+    <div id="cmBody"><p class="hint" style="margin-top:0">Loading…</p></div>
+  </div>
+  <div class="card" id="cmHistCard" hidden>
+    <h2>Commission paid and due</h2>
+    <div id="cmHist"></div>
+  </div>
+  <div class="card" id="tgHistCard" hidden>
+    <h2>Months before</h2>
+    <div id="tgHist"></div>
+  </div>
+  <button class="go" id="tgBack">Back to new receipt</button>
+</div>
+
 <!-- ═════════════════════ HISTORY VIEW ═════════════════════ -->
 <div id="histView" class="noprint" hidden>
   <header class="top">
@@ -413,6 +452,23 @@
       </div>
       <div id="teamMsg" class="msg" hidden></div>
     </div>
+    <div class="card" id="admTgtCard">
+      <h2>Targets · sales against target <span class="chip w" id="admTgBadge" hidden></span></h2>
+      <p class="hint" style="margin-top:0">Counts issued receipts in KES; voids and refunds come off the month of the original sale. A new target starts this month or next and never changes a month that is past. Other currencies are shown but not counted.</p>
+      <div style="display:flex;gap:8px"><select id="admTgMonth" aria-label="Month"></select><button type="button" class="ghost" id="admTgLoad" style="width:auto;flex:none;padding:0 14px">Refresh</button></div>
+      <p class="hint" id="admTgTotals"></p>
+      <div id="admTgList"></div>
+      <div id="admTgMsg" class="msg" hidden></div>
+    </div>
+    <div class="card" id="admComCard">
+      <h2>Commission <span class="chip w" id="admComBadge" hidden></span></h2>
+      <p class="hint" style="margin-top:0">Commission is worked out on issued sales after voids and refunds, once each receipt's 72-hour return window has closed. A month can be approved only after it has ended and every window has closed. Approving freezes the figures. Payment is due by the end of the following month.</p>
+      <div style="display:flex;gap:8px"><select id="admComMonth" aria-label="Month"></select><button type="button" class="ghost" id="admComLoad" style="width:auto;flex:none;padding:0 14px">Refresh</button></div>
+      <div id="admComBody"></div>
+      <div id="admComMsg" class="msg" hidden></div>
+      <h3 style="margin:14px 0 6px;font-size:14px">To pay</h3>
+      <div id="admComPay"></div>
+    </div>
     <div class="card" id="admLeadCard">
       <h2>Leads · reassignment <span class="chip w" id="admLeadBadge" hidden></span></h2>
       <p class="hint" style="margin-top:0">A lead with no follow-up for 14 days is released and waits here for you to give it to someone. You can give it to anyone, including the person who lost it. (A 90-day bar can be switched on later.) Website and WhatsApp leads are assigned automatically.</p>
@@ -443,6 +499,7 @@
 <div class="noprint" id="footBar">
   <button class="ghost" id="syncBtn" style="margin-top:12px" hidden>Send waiting receipts now</button>
   <button class="ghost" id="ldBtn" style="margin-top:10px" hidden>My leads</button>
+  <button class="ghost" id="tgBtn" style="margin-top:10px" hidden>My target</button>
   <button class="ghost" id="histBtn" style="margin-top:10px">Receipts on this device</button>
   <div class="pend" id="pend"></div>
 </div>
@@ -1121,7 +1178,7 @@ $('rf').addEventListener('submit', function (ev) {
 });
 
 function show(view) {
-  ['formView', 'receiptView', 'histView', 'loginView', 'pinView', 'leadsView'].forEach(function (v) { $(v).hidden = v !== view; });
+  ['formView', 'receiptView', 'histView', 'loginView', 'pinView', 'leadsView', 'targetView'].forEach(function (v) { $(v).hidden = v !== view; });
   $('footBar').hidden = view === 'loginView' || view === 'pinView';
   window.scrollTo(0, 0);
 }
@@ -1586,7 +1643,7 @@ function admLock(msg, warn) {
   var had = ADM.token; ADM.token = '';
   if (had) ucSend(UC_LEADS_URL, { formType: 'adminLogout', token: had, device: deviceId() }, function () {}, { timeout: 8000 });
   $('admLocked').hidden = false; $('admOpen').hidden = true; $('admArea').hidden = true;
-  $('admList').innerHTML = ''; $('admPool').innerHTML = ''; $('admLeadList').innerHTML = ''; $('admLeadBadge').hidden = true; $('teamList').innerHTML = ''; $('admCount').textContent = ''; $('admPw').value = ''; $('teamMsg').hidden = true;
+  $('admList').innerHTML = ''; $('admPool').innerHTML = ''; $('admLeadList').innerHTML = ''; $('admTgList').innerHTML = ''; $('admTgTotals').textContent = ''; $('admTgBadge').hidden = true; $('admComBody').innerHTML = ''; $('admComPay').innerHTML = ''; $('admComMsg').hidden = true; $('admComBadge').hidden = true; $('admLeadBadge').hidden = true; $('teamList').innerHTML = ''; $('admCount').textContent = ''; $('admPw').value = ''; $('teamMsg').hidden = true;
   if (msg) say('admMsg', warn ? 'warn' : 'ok', esc(msg)); else $('admMsg').hidden = true;
   try { if (current) refreshRev(); } catch (e) {}
 }
@@ -1599,13 +1656,13 @@ $('admGo').onclick = function () {
     if (!(res && res.status === 'ok' && res.token)) {
       say('admMsg', 'bad', res && res.message ? esc(res.message)
         : res && res.reason === 'paused' ? 'The office link is not on yet. Run "Test office link now" below first.'
-        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v2.2.0.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v2.4.0.'
         : 'No connection — admin needs signal.');
       return;
     }
     ADM.token = res.token; ADM.last = Date.now();
     $('admLocked').hidden = true; $('admOpen').hidden = false; $('admArea').hidden = false; $('admMsg').hidden = true;
-    admLoad(true); loadTeam(); admLeadsLoad();
+    admLoad(true); loadTeam(); admLeadsLoad(); admTgLoad(); admComLoad();
     try { if (current) refreshRev(); } catch (e) {}
   }, { timeout: 20000 });
 };
@@ -1775,7 +1832,7 @@ $('teamAddGo').onclick = function () {
 };
 
 /* ── office link: shows exactly why receipts are or are not reaching the office ── */
-var UC_BUILD = '2.2.0 · 3 Dec 2026';
+var UC_BUILD = '2.4.0 · 5 Dec 2026';
 function paintLink() {
   var a = store(), w = a.filter(isPending).length, at = ls('ucRosterAt');
   $('linkInfo').innerHTML = 'App ' + esc(UC_BUILD) + ' · device ' + esc(deviceId()) + ' · ' + (STANDALONE ? 'Home Screen app' : (IOS ? 'Safari tab' : 'browser tab')) + ' · ' + a.length + ' receipt(s) stored here' + '<br>Office address …' + esc(UC_LEADS_URL.slice(-18, -5))
@@ -1876,12 +1933,12 @@ function gate(msg, kind) {
   $('footBar').hidden = false;
   if (AG.id && AG.mustChange) { showPin(true); $('footBar').hidden = true; return; }
   if (!agActive()) { showLogin(msg, kind); $('footBar').hidden = true; return; }
-  show('formView'); paintStrip(); badge(); $('ldBtn').hidden = !AG.token;
+  show('formView'); paintStrip(); badge(); $('ldBtn').hidden = !AG.token; $('tgBtn').hidden = !AG.token;
 }
 function afterSignIn(changedPerson) {
   ls('ucLastAgent', AG.id);
   if (changedPerson) { try { resetForm(); } catch (e) {} }
-  gate(); registerDevice(); loadCatalog(); refreshRoster(); ldPoll();
+  gate(); registerDevice(); loadCatalog(); refreshRoster(); ldPoll(); tgPoll();
   if (store().some(function (x) { return isPending(x) && mine(x); })) syncAll(function () { badge(); if (!$('histView').hidden) renderHist(); });
 }
 $('lgGo').onclick = function () {
@@ -1893,7 +1950,7 @@ $('lgGo').onclick = function () {
     btn.disabled = false; $('lgPin').value = '';
     if (!(res && res.status === 'ok' && res.token && res.agent)) {
       say('lgMsg', 'bad', res && res.message ? esc(res.message)
-        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.2.0.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.4.0.'
         : 'No connection — signing in needs signal.');
       return;
     }
@@ -1929,7 +1986,7 @@ $('agOut').onclick = function () {
   var t = AG.token; if (t) ucSend(UC_LEADS_URL, { formType: 'agentLogout', token: t, device: deviceId() }, function () {}, { timeout: 8000 });
   admLock(); try { resetForm(); } catch (e) {}
   AG.token = ''; AG.id = ''; AG.name = ''; AG.payType = ''; AG.start = 0; AG.mustChange = false; agSave();
-  $('agList').innerHTML = ''; $('agCount').textContent = ''; $('ldList').innerHTML = ''; $('ldBtn').hidden = true; badge(); fillAgents();
+  $('agList').innerHTML = ''; $('agCount').textContent = ''; $('ldList').innerHTML = ''; $('ldBtn').hidden = true; $('tgBtn').hidden = true; $('tgBody').innerHTML = ''; $('tgHist').innerHTML = ''; $('cmBody').innerHTML = ''; $('cmHist').innerHTML = ''; TG.cur = null; TG.month = ''; badge(); fillAgents();
   gate('Signed out.', 'ok');
 };
 
@@ -2008,6 +2065,222 @@ function ldLoad() {
 }
 $('ldBtn').onclick = function () { show('leadsView'); ldLoad(); };
 $('ldBack').onclick = function () { gate(); };
+
+/* ── targets (stage 3): what I have sold against what the office set ───────── */
+function kes(n) { return 'KES ' + Math.round(n).toLocaleString('en-US'); }
+function monthAddJs(m, n) { var k = Number(m.slice(5, 7)) - 1 + n, y = Number(m.slice(0, 4)) + Math.floor(k / 12); k = ((k % 12) + 12) % 12; return y + '-' + ('0' + (k + 1)).slice(-2); }
+function monthLabel(m) { return new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
+var TG = { month: '', cur: null, current: '' };
+var TG_STATE = { none: ['w', 'No target set'], hit: ['', 'Target reached'], onpace: ['', 'On pace'], behind: ['w', 'Behind pace'], missed: ['b', 'Target missed'] };
+function tgBar(c) {
+  if (c.target == null) return '';
+  var w = Math.max(0, Math.min(100, c.pct)), cls = c.status === 'behind' ? 'w' : c.status === 'missed' ? 'b' : '';
+  var mark = c.daysLeft > 0 ? '<u style="left:' + Math.round(c.dayOfMonth / c.daysInMonth * 100) + '%" title="Where you should be by today"></u>' : '';
+  return '<div class="tgbar ' + cls + '"><i style="width:' + w + '%"></i>' + mark + '</div>';
+}
+function tgLines(c, brief) {          // the sentences under the bar, shared by the agent screen and the admin cards
+  var out = '', cur = c.daysLeft > 0;
+  if (c.target == null) return '<span class="tgsub">No target is set for this month.</span>';
+  out += '<div class="tgline">' + (c.gap > 0 ? '<b>' + kes(c.gap) + ' to go</b>' : '<b>Target reached</b>' + (c.gap < 0 ? ' · ' + kes(-c.gap) + ' ahead' : '')) + ' · ' + c.pct + '%</div>';
+  if (cur && c.gap > 0) out += '<span class="tgsub">About ' + kes(c.needPerDay) + ' a day for the ' + c.daysLeft + ' day' + (c.daysLeft === 1 ? '' : 's') + ' left (today included).</span>';
+  if (cur && c.dayOfMonth >= 7) out += '<span class="tgsub">At the pace so far the month ends on about ' + kes(c.projected) + '.</span>';          // three days of sales say little about a month
+  if (cur && !brief) out += '<span class="tgsub">The dark mark on the bar is where you should be by today.</span>';
+  return out;
+}
+function tgDetail(c) {
+  var out = '<span class="tgsub">' + c.sales + ' sale' + (c.sales === 1 ? '' : 's') + (c.reversed ? ' · ' + (c.reversed === 1 ? '1 void or refund' : c.reversed + ' voids or refunds') + ' taken off' : '') + '</span>';
+  if (c.other) out += '<span class="tgsub">Also sold in other currencies: ' + esc(c.other) + ' (not counted against the KES target).</span>';
+  if (c.pending) out += '<span class="tgsub">From ' + esc(monthLabel(c.pending.from)) + ' the target becomes ' + (c.pending.amount ? kes(c.pending.amount) : 'none') + '.</span>';
+  return out;
+}
+function tgPaint(res) {
+  var c = res.card, st = TG_STATE[c.status] || TG_STATE.none;
+  TG.month = res.month; TG.current = res.current;
+  $('tgMonth').textContent = monthLabel(res.month);
+  $('tgNext').disabled = res.month >= res.current; $('tgPrev').disabled = res.month <= monthAddJs(res.current, -12);
+  $('tgBody').innerHTML = '<div class="hd" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>' + (c.daysLeft > 0 ? 'Month so far' : 'Month result') + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'
+    + '<div class="tgnums"><div><span>Sold</span><b>' + kes(c.actual) + '</b></div><div><span>Target</span><b>' + (c.target == null ? '—' : kes(c.target)) + '</b></div></div>'
+    + tgBar(c) + tgLines(c) + tgDetail(c);
+  $('tgHistCard').hidden = !res.history || !res.history.length;
+  $('tgHist').innerHTML = (res.history || []).map(function (h) {
+    var s = TG_STATE[h.status] || TG_STATE.none;
+    return '<div class="tghist"><span>' + esc(monthLabel(h.month)) + '</span><span>' + kes(h.actual) + (h.target == null ? '' : ' of ' + kes(h.target)) + '</span><span class="chip ' + s[0] + '">' + (h.pct == null ? '—' : h.pct + '%') + '</span></div>';
+  }).join('');
+}
+function tgPaintBtn() {
+  var b = $('tgBtn'); if (!AG.token) { b.hidden = true; return; }
+  b.hidden = false; var c = TG.cur;
+  b.textContent = 'My target' + (c && c.pct != null ? ' (' + c.pct + '% · ' + kes(c.actual) + ')' : '');
+}
+function tgPoll() {
+  if (!AG.token || navigator.onLine === false) { tgPaintBtn(); return; }
+  agCall({ formType: 'agentTarget' }, function (res) { if (res && res.status === 'ok') TG.cur = res.card; tgPaintBtn(); }, { timeout: 15000 });
+}
+function tgLoad(month) {
+  $('tgWho').textContent = AG.name ? AG.name + ' · ' + AG.id : '';
+  if (!AG.token) { $('tgBody').innerHTML = '<p class="hint" style="margin-top:0">Sign in to see your target.</p>'; return; }
+  $('tgBody').innerHTML = '<p class="hint" style="margin-top:0">Loading…</p>';
+  agCall({ formType: 'agentTarget', month: month || '' }, function (res) {
+    if (!(res && res.status === 'ok')) { if (AG.token) $('tgBody').innerHTML = '<p class="hint" style="margin-top:0">' + esc(res && res.message ? res.message : 'No connection — your target needs signal.') + '</p>'; return; }
+    if (!month || month === res.current) { TG.cur = res.card; tgPaintBtn(); }
+    tgPaint(res); cmLoad(res.month);
+  });
+}
+$('tgBtn').onclick = function () { show('targetView'); tgLoad(''); };
+$('tgRefresh').onclick = function () { tgLoad(TG.month); };
+$('tgPrev').onclick = function () { if (TG.month) tgLoad(monthAddJs(TG.month, -1)); };
+$('tgNext').onclick = function () { if (TG.month && TG.month < TG.current) tgLoad(monthAddJs(TG.month, 1)); };
+$('tgBack').onclick = function () { gate(); };
+
+/* admin: everyone's month and the form that changes a target */
+var ADT = { month: '', current: '' };
+function admTgFill(current) {
+  var sel = $('admTgMonth'); if (sel.dataset.cur === current) return; sel.dataset.cur = current;
+  var o = ''; for (var i = 0; i < 12; i++) { var m = monthAddJs(current, -i); o += '<option value="' + m + '">' + esc(monthLabel(m)) + (i === 0 ? ' (this month)' : '') + '</option>'; }
+  sel.innerHTML = o; sel.value = ADT.month || current;
+}
+function admTgCard(r, editable) {
+  var st = TG_STATE[r.status] || TG_STATE.none;
+  var out = '<div class="ld' + (r.active === false ? ' gone' : '') + '" data-id="' + esc(r.id) + '"><div class="hd"><b>' + esc(r.name || r.id) + '</b><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'
+    + '<small>' + esc(r.id) + (r.role ? ' · ' + esc(r.role) : '') + (r.active === false ? ' · switched off' : '') + '</small>'
+    + '<div class="tgnums"><div><span>Sold</span><b>' + kes(r.actual) + '</b></div><div><span>Target</span><b>' + (r.target == null ? '—' : kes(r.target)) + '</b></div></div>'
+    + tgBar(r) + tgLines(r, true) + tgDetail(r);
+  if (editable) out += '<div class="acts"><button type="button" class="ghost" data-act="tg">Change target</button></div>'
+    + '<div class="frm" hidden><input class="tgAmt" inputmode="numeric" autocomplete="off" placeholder="New monthly target in KES (0 removes it)">'
+    + '<select class="tgFrom"><option value="cur">Starts this month</option><option value="next">Starts next month</option></select>'
+    + '<input class="tgNote" autocomplete="off" maxlength="120" placeholder="Note (optional)">'
+    + '<div class="acts"><button type="button" class="go" data-act="tgSave">Save target</button></div><div class="msg tgMsg" hidden></div></div>';
+  return out + '</div>';
+}
+function admTgLoad() {
+  if (!ADM.token) return;
+  $('admTgTotals').textContent = 'Loading…';
+  admCall({ formType: 'adminTargets', month: $('admTgMonth').value || '' }, function (res) {
+    if (!(res && res.status === 'ok')) { if (ADM.token) $('admTgTotals').textContent = res && res.message ? res.message : 'No connection — targets need signal.'; return; }
+    ADT.month = res.month; ADT.current = res.current; admTgFill(res.current); $('admTgMonth').value = res.month;
+    var t = res.totals, editable = res.month === res.current;
+    $('admTgTotals').innerHTML = '<b>Team:</b> ' + kes(t.actual) + (t.target ? ' of ' + kes(t.target) + ' (' + t.pct + '%)' : '') + (t.target ? ' · gap ' + (t.gap > 0 ? kes(t.gap) : 'none, ahead by ' + kes(-t.gap)) : '')
+      + '<br>All sales in the month: ' + kes(t.allSales) + (t.notOnList ? ' · ' + kes(t.notOnList) + ' belongs to nobody on this list (no sales person on the receipt, or someone switched off)' : '');
+    var none = res.rows.filter(function (r) { return r.target == null && r.active !== false && r.canOwn !== false; }).length;
+    $('admTgBadge').hidden = !none; $('admTgBadge').textContent = none + ' without a target';
+    $('admTgList').innerHTML = res.rows.map(function (r) { return admTgCard(r, editable); }).join('') || '<p class="hint">No sales people on the Agents tab yet.</p>';
+  });
+}
+$('admTgLoad').onclick = admTgLoad; $('admTgMonth').onchange = admTgLoad;
+$('admTgList').onclick = function (e) {
+  var b = e.target.closest('button[data-act]'); if (!b) return;
+  var card = b.closest('.ld'), act = b.dataset.act, msg = card.querySelector('.tgMsg');
+  if (act === 'tg') { var f = card.querySelector('.frm'); f.hidden = !f.hidden; return; }
+  var amt = card.querySelector('.tgAmt').value.trim(), from = card.querySelector('.tgFrom').value === 'next' ? monthAddJs(ADT.current, 1) : ADT.current;
+  if (!amt) { msg.hidden = false; msg.className = 'msg bad tgMsg'; msg.textContent = 'Enter the new target in KES, or 0 to remove it.'; return; }
+  b.disabled = true; msg.hidden = false; msg.className = 'msg warn tgMsg'; msg.textContent = 'Saving…';
+  admCall({ formType: 'targetSet', agentId: card.dataset.id, amount: amt, from: from, note: card.querySelector('.tgNote').value }, function (res) {
+    b.disabled = false;
+    if (!(res && res.status === 'ok')) { msg.className = 'msg bad tgMsg'; msg.textContent = res && res.message ? res.message : 'No connection — not saved.'; return; }
+    say('admTgMsg', 'ok', res.unchanged ? 'No change: that is already the target.' : esc((res.name || res.agentId) + ': target ' + (res.amount ? kes(res.amount) : 'removed') + ' from ' + monthLabel(res.from) + '.'));
+    admTgLoad();
+  });
+};
+
+/* ── commission (stage 4) ───────────────────────────────────────────────────── */
+function cmFig(f, whtPct) {
+  var o = '<div class="cmbig">' + kes(f.commission) + '</div><span class="tgsub">Commission on ' + kes(f.base) + ' of sales at ' + f.rate + '% (rising by band).</span>';
+  if (f.net != null) o += '<div class="cmrow"><span>Withholding ' + esc(whtPct) + '%</span><b>− ' + kes(f.wht) + '</b></div><div class="cmrow"><span>You receive</span><b>' + kes(f.net) + '</b></div>';
+  if (f.nextAt != null) o += '<span class="tgsub">' + kes(f.toNext) + ' more in sales and the rate on the next shillings goes from ' + f.rate + '% to ' + f.nextRate + '%.</span>';
+  if (f.pending) o += '<span class="tgsub">' + kes(f.pending) + ' is still inside the 72-hour return window and is not counted yet.</span>';
+  return o;
+}
+function cmLoad(month) {
+  if (!AG.token) { $('cmBody').innerHTML = '<p class="hint" style="margin-top:0">Sign in to see your commission.</p>'; return; }
+  $('cmBody').innerHTML = '<p class="hint" style="margin-top:0">Loading…</p>';
+  agCall({ formType: 'agentCommission', month: month || '' }, function (res) {
+    if (!(res && res.status === 'ok')) { if (AG.token) $('cmBody').innerHTML = '<p class="hint" style="margin-top:0">' + esc(res && res.message ? res.message : 'No connection — commission needs signal.') + '</p>'; return; }
+    var s = res.settings, o = '';
+    if (!s.start) o += '<p class="hint" style="margin-top:0">Commission has not been switched on yet.</p>';
+    else if (res.month < s.start.slice(0, 7)) o += '<p class="hint" style="margin-top:0">Commission starts on ' + esc(s.start) + '. Earlier months do not earn it.</p>';
+    else {
+      if (res.approved) {
+        var a = res.approved;
+        o += '<div class="hd" style="display:flex;justify-content:space-between"><b>Approved</b><span class="chip ' + (a.status === 'Paid' ? '' : 'w') + '">' + esc(a.status) + '</span></div>'
+          + '<div class="cmbig">' + kes(a.commission) + '</div><span class="tgsub">On ' + kes(a.base) + ' of sales. ' + esc(a.bands) + '</span>'
+          + '<div class="cmrow"><span>Withholding ' + esc(a.whtPct) + '%</span><b>− ' + kes(a.wht) + '</b></div><div class="cmrow"><span>Payable to you</span><b>' + kes(a.net) + '</b></div>'
+          + '<span class="tgsub">' + (a.status === 'Paid' ? 'Paid ' + esc(a.paidAt) + ' · ref ' + esc(a.paidRef) : 'Due by ' + esc(a.due)) + '</span>';
+      } else {
+        o += '<div class="hd"><b>' + (res.month === res.current ? 'Estimate so far' : 'Estimate — not yet approved') + '</b></div>' + cmFig(res.figures, s.whtPct);
+      }
+      if (res.lines && res.lines.length) o += '<h3 style="margin:12px 0 4px;font-size:13px">Sales behind it</h3>' + res.lines.map(function (l) {
+        return '<div class="cmln">' + esc(l.day) + ' · ' + esc(l.no) + ' · sale ' + kes(l.net) + ' → counts ' + kes(l.credit)
+          + (l.split ? ' (shared 50/50' + (l.role === 'owner' ? ', you own the lead' : ', the lead belongs to someone else') + ')' : l.role === 'owner' ? ' (your lead)' : '')
+          + (l.state === 'window' ? ' · waiting for the return window' : l.state === 'before' ? ' · before commission started' : '') + '</div>';
+      }).join('');
+    }
+    $('cmBody').innerHTML = o;
+    $('cmHistCard').hidden = !res.history || !res.history.length;
+    $('cmHist').innerHTML = (res.history || []).map(function (a) {
+      return '<div class="cmrow"><span>' + esc(monthLabel(a.month)) + '<br><small>' + (a.status === 'Paid' ? 'Paid ' + esc(a.paidAt) + ' · ' + esc(a.paidRef) : 'Due ' + esc(a.due)) + '</small></span><b>' + kes(a.net) + '</b></div>';
+    }).join('');
+  });
+}
+
+/* admin commission */
+var ADC = { month: '' };
+function admComLoad() {
+  if (!ADM.token) return;
+  $('admComBody').innerHTML = '<p class="hint">Loading…</p>';
+  admCall({ formType: 'adminCommission', month: $('admComMonth').value || '' }, function (res) {
+    if (!(res && res.status === 'ok')) { if (ADM.token) $('admComBody').innerHTML = '<p class="hint">' + esc(res && res.message ? res.message : 'No connection — commission needs signal.') + '</p>'; return; }
+    ADC.month = res.month;
+    var sel = $('admComMonth'); if (sel.dataset.cur !== res.current) { sel.dataset.cur = res.current; var o = ''; for (var i = 0; i < 12; i++) { var m = monthAddJs(res.current, -i); o += '<option value="' + m + '">' + esc(monthLabel(m)) + (i === 0 ? ' (this month)' : '') + '</option>'; } sel.innerHTML = o; }
+    sel.value = res.month;
+    var html = '<p class="hint">Withholding ' + (res.settings.whtPct == null ? 'not set' : esc(res.settings.whtPct) + '%') + ' · commission starts ' + esc(res.settings.start || 'not set') + '</p>';
+    html += res.rows.map(function (r) {
+      var x = r.frozen || r;
+      return '<div class="ld"><div class="hd"><b>' + esc(r.name || r.id) + '</b>' + (r.frozen ? '<span class="chip ' + (r.frozen.status === 'Paid' ? '' : 'w') + '">' + esc(r.frozen.status) + '</span>' : '') + '</div>'
+        + '<small>' + esc(r.id) + (r.payType ? ' · ' + esc(r.payType) : '') + '</small>'
+        + '<div class="cmrow"><span>Sales counted</span><b>' + kes(x.base) + '</b></div><div class="cmrow"><span>Commission</span><b>' + kes(x.commission) + '</b></div>'
+        + '<div class="cmrow"><span>Withholding</span><b>' + (x.wht == null ? '—' : kes(x.wht)) + '</b></div><div class="cmrow"><span>Net payable</span><b>' + (x.net == null ? '—' : kes(x.net)) + '</b></div>'
+        + (r.pending ? '<span class="tgsub">' + kes(r.pending) + ' still inside the return window.</span>' : '')
+        + (r.shares ? '<span class="tgsub">' + r.shares + ' shared sale' + (r.shares === 1 ? '' : 's') + ' (50/50).</span>' : '')
+        + (r.changed ? '<span class="tgsub" style="color:var(--bad,#b00020)">Sales changed after approval (now ' + kes(r.base) + '). The approved figures stand; deal with the difference by hand.</span>' : '') + '</div>';
+    }).join('') || '<p class="hint">No commission this month.</p>';
+    var t = res.totals; html += '<p class="hint"><b>Total:</b> sales ' + kes(t.base) + ' · commission ' + kes(t.commission) + ' · withholding ' + kes(t.wht) + ' · net ' + kes(t.net) + '</p>';
+    if (res.beforeStart) html += '<p class="hint">' + res.beforeStart + ' sale' + (res.beforeStart === 1 ? '' : 's') + ' before the start date not counted.</p>';
+    if (res.otherCurrency) html += '<p class="hint">' + res.otherCurrency + ' sale' + (res.otherCurrency === 1 ? '' : 's') + ' in other currencies not counted.</p>';
+    if (res.problems.length) html += '<div class="msg warn">' + res.problems.map(esc).join('<br>') + '</div>';
+    html += '<button type="button" class="go" id="admComApprove"' + (res.canApprove ? '' : ' disabled') + '>Approve ' + esc(monthLabel(res.month)) + '</button>';
+    $('admComBody').innerHTML = html;
+    $('admComBadge').hidden = !res.payable.length; $('admComBadge').textContent = res.payable.length + ' to pay';
+    var pay = res.payable.map(function (r) {
+      return '<div class="ld" data-id="' + esc(r.agentId) + '" data-month="' + esc(r.month) + '"><div class="hd"><b>' + esc(r.name) + '</b><span class="chip w">Due ' + esc(r.due) + '</span></div>'
+        + '<small>' + esc(monthLabel(r.month)) + (r.payType ? ' · ' + esc(r.payType) : '') + ' · M-Pesa ' + esc(r.phone || 'no number') + '</small>'
+        + '<div class="cmrow"><span>Pay</span><b>' + kes(r.net) + '</b></div>'
+        + '<div class="frm"><input class="cmRef" autocomplete="off" placeholder="M-Pesa reference"><div class="acts"><button type="button" class="go" data-act="cmPaid">Mark paid</button></div><div class="msg cmMsg" hidden></div></div></div>';
+    }).join('') || '<p class="hint">Nothing waiting for payment.</p>';
+    if (res.outlook.length) pay += '<p class="hint">' + res.outlook.map(function (o) { return 'By ' + esc(o.due) + ': pay ' + kes(o.net) + ' (withholding ' + kes(o.wht) + ' to remit)'; }).join('<br>') + '</p>';
+    $('admComPay').innerHTML = pay;
+  });
+}
+$('admComLoad').onclick = admComLoad; $('admComMonth').onchange = admComLoad;
+$('admComBody').onclick = function (e) {
+  var b = e.target.closest('#admComApprove'); if (!b || b.disabled) return;
+  if (!window.confirm('Approve ' + monthLabel(ADC.month) + '? The figures are frozen and cannot be changed afterwards.')) return;
+  b.disabled = true; say('admComMsg', 'warn', 'Approving…');
+  admCall({ formType: 'commissionApprove', month: ADC.month }, function (res) {
+    if (!(res && res.status === 'ok')) { say('admComMsg', 'bad', esc(res && res.message ? res.message : 'No connection — not approved.')); admComLoad(); return; }
+    say('admComMsg', 'ok', esc(monthLabel(res.month || ADC.month)) + ' approved for ' + res.people + ' people: commission ' + kes(res.commission) + '.'); admComLoad();
+  });
+};
+$('admComPay').onclick = function (e) {
+  var b = e.target.closest('button[data-act="cmPaid"]'); if (!b) return;
+  var card = b.closest('.ld'), msg = card.querySelector('.cmMsg'), ref = card.querySelector('.cmRef').value.trim();
+  if (ref.length < 4) { msg.hidden = false; msg.className = 'msg bad cmMsg'; msg.textContent = 'Enter the M-Pesa reference (at least 4 characters).'; return; }
+  b.disabled = true; msg.hidden = false; msg.className = 'msg warn cmMsg'; msg.textContent = 'Saving…';
+  admCall({ formType: 'commissionPaid', month: card.dataset.month, agentId: card.dataset.id, ref: ref }, function (res) {
+    b.disabled = false;
+    if (!(res && res.status === 'ok')) { msg.className = 'msg bad cmMsg'; msg.textContent = res && res.message ? res.message : 'No connection — not saved.'; return; }
+    say('admComMsg', 'ok', 'Payment recorded: ' + esc(res.name || card.dataset.id) + ' ' + kes(res.net) + ' · ' + esc(ref) + '.'); admComLoad();
+  });
+};
 $('ldRefresh').onclick = ldLoad;
 $('ldAdd').onclick = function () {
   var btn = this;
