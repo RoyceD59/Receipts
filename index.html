@@ -1673,7 +1673,7 @@ function admRow(r) {
   var note = /void|refund|replace/i.test(r.type), rev = /^(voided|refunded)$/i.test(r.status);
   var chip = note ? ['b', r.type] : rev ? ['b', r.status] : r.flags ? ['w', 'Review'] : ['', 'Sale'];
   return '<button type="button" class="hrow" data-no="' + esc(r.receiptNo) + '" data-orig="' + esc(r.original) + '" data-note="' + (note ? 1 : 0) + '">'
-    + '<span class="a"><b>' + esc(r.name || '—') + '</b><small>' + esc(r.receiptNo) + ' · ' + esc(r.date) + ' ' + esc(r.time) + '</small>'
+    + '<span class="a"><b>' + esc(r.name || '—') + '</b><small>' + esc(r.receiptNo) + ' · ' + esc(r.date) + ' ' + esc(clk(r.time)) + '</small>'
     + '<small>' + esc(r.items) + (r.agent ? ' · ' + esc(r.agent) : '') + (r.method ? ' · ' + esc(r.method) : '') + (note && r.reason ? ' · ' + esc(r.reason) : '') + '</small></span>'
     + '<span class="amt">' + esc(money(r.net, symOf(r.currency))) + '</span><span class="chip ' + chip[0] + '">' + esc(chip[1]) + '</span></button>';
 }
@@ -1710,7 +1710,7 @@ function openRemote(no, viaNote, who) {
     var q = res.receipt, m = UC_COUNTRIES[q.country] || {}, left = {};
     (res.lines || []).forEach(function (l) { left[l.line] = l.left; });
     var r = { remote: true, remoteBy: ag ? 'ag' : 'adm', left: left, status: q.status, receiptNo: q.receiptNo,
-      invoiceNo: q.invoiceNo && q.invoiceNo !== q.receiptNo ? q.invoiceNo : '', date: q.date, isoDate: q.date, time: q.time,
+      invoiceNo: q.invoiceNo && q.invoiceNo !== q.receiptNo ? q.invoiceNo : '', date: q.date, isoDate: q.date, time: clk(q.time),
       ts: new Date(Date.now() - (Number(res.hours) || 0) * 3600000).toISOString(), first: q.first, last: q.last, phone: q.phone,
       email: q.email, country: q.country, location: q.location, cur: q.currency, sym: m.sym || q.currency,
       items: (res.lines || []).length ? res.lines.map(function (l) { return { sku: l.sku, product: l.product, color: l.colour, qty: l.qty, price: l.price }; })
@@ -1832,7 +1832,7 @@ $('teamAddGo').onclick = function () {
 };
 
 /* ── office link: shows exactly why receipts are or are not reaching the office ── */
-var UC_BUILD = '2.4.0 · 5 Dec 2026';
+var UC_BUILD = '2.4.1 · 8 Dec 2026';
 function paintLink() {
   var a = store(), w = a.filter(isPending).length, at = ls('ucRosterAt');
   $('linkInfo').innerHTML = 'App ' + esc(UC_BUILD) + ' · device ' + esc(deviceId()) + ' · ' + (STANDALONE ? 'Home Screen app' : (IOS ? 'Safari tab' : 'browser tab')) + ' · ' + a.length + ' receipt(s) stored here' + '<br>Office address …' + esc(UC_LEADS_URL.slice(-18, -5))
@@ -1877,7 +1877,7 @@ function renderHist() {
     try {
       var st = statusOf(x), r = x.r || {};
       return '<button type="button" class="hrow" data-no="' + esc(r.receiptNo) + '"><span class="a"><b>' + esc((r.first || '') + ' ' + (r.last || ''))
-        + '</b><small>' + esc(r.receiptNo) + ' · ' + esc(r.date) + ' ' + esc(r.time) + '</small></span>'
+        + '</b><small>' + esc(r.receiptNo) + ' · ' + esc(r.date) + ' ' + esc(clk(r.time)) + '</small></span>'
         + '<span class="amt">' + esc(money(r.net, r.sym)) + '</span><span class="chip ' + st.cls + '">' + st.chip + '</span></button>';
     } catch (e) { return '<p class="hint" style="color:var(--bad)">One saved receipt could not be shown (' + esc(e.message) + '). It is still stored and still in the CSV backup.</p>'; }
   }).join('') : '<p class="hint">No receipts have been issued ' + (STANDALONE ? 'in this Home Screen app' : 'in this browser tab') + ' yet.'
@@ -2067,6 +2067,10 @@ $('ldBtn').onclick = function () { show('leadsView'); ldLoad(); };
 $('ldBack').onclick = function () { gate(); };
 
 /* ── targets (stage 3): what I have sold against what the office set ───────── */
+function clk(t) {          // "14:46", "14:46:00" or a long date text such as "Sat Dec 30 1899 14:46:00 GMT+0227" all become 14:46
+  var m = String(t == null ? '' : t).match(/(\d{1,2}):(\d{2})(?::\d{2})?/);
+  return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : '';
+}
 function kes(n) { return 'KES ' + Math.round(n).toLocaleString('en-US'); }
 function monthAddJs(m, n) { var k = Number(m.slice(5, 7)) - 1 + n, y = Number(m.slice(0, 4)) + Math.floor(k / 12); k = ((k % 12) + 12) % 12; return y + '-' + ('0' + (k + 1)).slice(-2); }
 function monthLabel(m) { return new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
