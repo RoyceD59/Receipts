@@ -1656,7 +1656,7 @@ $('admGo').onclick = function () {
     if (!(res && res.status === 'ok' && res.token)) {
       say('admMsg', 'bad', res && res.message ? esc(res.message)
         : res && res.reason === 'paused' ? 'The office link is not on yet. Run "Test office link now" below first.'
-        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v2.4.0.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — publish add-on v2.4.1.'
         : 'No connection — admin needs signal.');
       return;
     }
@@ -1832,7 +1832,7 @@ $('teamAddGo').onclick = function () {
 };
 
 /* ── office link: shows exactly why receipts are or are not reaching the office ── */
-var UC_BUILD = '2.4.1 · 8 Dec 2026';
+var UC_BUILD = '2.4.2 · 9 Dec 2026';
 function paintLink() {
   var a = store(), w = a.filter(isPending).length, at = ls('ucRosterAt');
   $('linkInfo').innerHTML = 'App ' + esc(UC_BUILD) + ' · device ' + esc(deviceId()) + ' · ' + (STANDALONE ? 'Home Screen app' : (IOS ? 'Safari tab' : 'browser tab')) + ' · ' + a.length + ' receipt(s) stored here' + '<br>Office address …' + esc(UC_LEADS_URL.slice(-18, -5))
@@ -1950,7 +1950,7 @@ $('lgGo').onclick = function () {
     btn.disabled = false; $('lgPin').value = '';
     if (!(res && res.status === 'ok' && res.token && res.agent)) {
       say('lgMsg', 'bad', res && res.message ? esc(res.message)
-        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.4.0.'
+        : res && res.reason === 'stale' ? 'The office server is running an older script — the office needs to publish add-on v2.4.1.'
         : 'No connection — signing in needs signal.');
       return;
     }
@@ -2239,19 +2239,24 @@ function admComLoad() {
     var html = '<p class="hint">Withholding ' + (res.settings.whtPct == null ? 'not set' : esc(res.settings.whtPct) + '%') + ' · commission starts ' + esc(res.settings.start || 'not set') + '</p>';
     html += res.rows.map(function (r) {
       var x = r.frozen || r;
-      return '<div class="ld"><div class="hd"><b>' + esc(r.name || r.id) + '</b>' + (r.frozen ? '<span class="chip ' + (r.frozen.status === 'Paid' ? '' : 'w') + '">' + esc(r.frozen.status) + '</span>' : '') + '</div>'
+      return '<div class="ld" data-id="' + esc(r.id) + '"><div class="hd"><b>' + esc(r.name || r.id) + '</b>' + (r.frozen ? '<span class="chip ' + (r.frozen.status === 'Paid' ? '' : 'w') + '">' + esc(r.frozen.status) + '</span>' : '') + '</div>'
         + '<small>' + esc(r.id) + (r.payType ? ' · ' + esc(r.payType) : '') + '</small>'
         + '<div class="cmrow"><span>Sales counted</span><b>' + kes(x.base) + '</b></div><div class="cmrow"><span>Commission</span><b>' + kes(x.commission) + '</b></div>'
         + '<div class="cmrow"><span>Withholding</span><b>' + (x.wht == null ? '—' : kes(x.wht)) + '</b></div><div class="cmrow"><span>Net payable</span><b>' + (x.net == null ? '—' : kes(x.net)) + '</b></div>'
         + (r.pending ? '<span class="tgsub">' + kes(r.pending) + ' still inside the return window.</span>' : '')
         + (r.shares ? '<span class="tgsub">' + r.shares + ' shared sale' + (r.shares === 1 ? '' : 's') + ' (50/50).</span>' : '')
-        + (r.changed ? '<span class="tgsub" style="color:var(--bad,#b00020)">Sales changed after approval (now ' + kes(r.base) + '). The approved figures stand; deal with the difference by hand.</span>' : '') + '</div>';
+        + (r.changed ? '<span class="tgsub" style="color:var(--bad,#b00020)">Sales changed after approval (now ' + kes(r.base) + '). The approved figures stand; deal with the difference by hand.</span>' : '')
+        + '<div class="acts"><button type="button" class="ghost" data-act="cmOpen">Open receipts and statement</button></div><div class="cmDetail" hidden></div></div>';
     }).join('') || '<p class="hint">No commission this month.</p>';
     var t = res.totals; html += '<p class="hint"><b>Total:</b> sales ' + kes(t.base) + ' · commission ' + kes(t.commission) + ' · withholding ' + kes(t.wht) + ' · net ' + kes(t.net) + '</p>';
     if (res.beforeStart) html += '<p class="hint">' + res.beforeStart + ' sale' + (res.beforeStart === 1 ? '' : 's') + ' before the start date not counted.</p>';
     if (res.otherCurrency) html += '<p class="hint">' + res.otherCurrency + ' sale' + (res.otherCurrency === 1 ? '' : 's') + ' in other currencies not counted.</p>';
     if (res.problems.length) html += '<div class="msg warn">' + res.problems.map(esc).join('<br>') + '</div>';
     html += '<button type="button" class="go" id="admComApprove"' + (res.canApprove ? '' : ' disabled') + '>Approve ' + esc(monthLabel(res.month)) + '</button>';
+    var due = res.payable.filter(function (r) { return r.month === res.month; });
+    if (res.checks.closed) html += '<div class="msg ok">' + esc(monthLabel(res.month)) + ' is closed: every payment is recorded.</div>';
+    else if (due.length) html += '<div class="frm"><h3 style="margin:14px 0 6px;font-size:14px">Close ' + esc(monthLabel(res.month)) + ': pay everyone</h3><p class="hint" style="margin-top:0">' + due.length + ' still unpaid, ' + kes(due.reduce(function (a, r) { return a + r.net; }, 0)) + ' in all. One reference for the whole batch (people already paid keep their own).</p><input id="admComAllRef" autocomplete="off" placeholder="Batch or M-Pesa reference"><button type="button" class="go" id="admComPayAll">Mark all paid</button></div>';
+    html += '<p class="hint">Every month starts at zero: sales and bands are counted for that month only, and nothing carries over from the month before.</p>';
     $('admComBody').innerHTML = html;
     $('admComBadge').hidden = !res.payable.length; $('admComBadge').textContent = res.payable.length + ' to pay';
     var pay = res.payable.map(function (r) {
@@ -2265,7 +2270,41 @@ function admComLoad() {
   });
 }
 $('admComLoad').onclick = admComLoad; $('admComMonth').onchange = admComLoad;
+function cmDetailHtml(res) {
+  var f = res.figures, a = res.approved, o = '<h3 style="margin:10px 0 4px;font-size:13px">' + esc(res.agent.name) + ' · ' + esc(monthLabel(res.month)) + '</h3>';
+  o += a ? '<div class="cmrow"><span>' + esc(a.status) + (a.status === 'Paid' ? ' · ' + esc(a.paidRef) : ' · due ' + esc(a.due)) + '</span><b>' + kes(a.net) + '</b></div>' : '<div class="cmrow"><span>Estimate</span><b>' + kes(f.commission) + '</b></div>';
+  o += '<div class="cmrow"><span>Sales counted</span><b>' + kes(f.base) + '</b></div>';
+  o += '<h3 style="margin:10px 0 4px;font-size:13px">Sales behind the commission</h3>' + ((res.lines || []).map(function (l) {
+    return '<div class="cmln">' + esc(l.day) + ' · ' + esc(l.no) + ' · ' + kes(l.net) + ' → ' + kes(l.credit) + (l.split ? ' (50/50)' : '') + (l.state === 'window' ? ' · return window open' : '') + '</div>';
+  }).join('') || '<p class="hint">None.</p>');
+  o += '<h3 style="margin:10px 0 4px;font-size:13px">Receipts issued this month (' + res.receiptTotal + ')</h3>' + ((res.receipts || []).map(function (r) {
+    return '<div class="cmln">' + esc(r.date) + ' ' + esc(clk(r.time)) + ' · ' + esc(r.receiptNo) + ' · ' + esc(r.name || '—') + ' · ' + esc(money(r.net, symOf(r.currency))) + (/void|refund|replace/i.test(r.type) ? ' · ' + esc(r.type) : '') + '</div>';
+  }).join('') || '<p class="hint">None.</p>');
+  return o;
+}
 $('admComBody').onclick = function (e) {
+  var ob = e.target.closest('button[data-act="cmOpen"]');
+  if (ob) {
+    var card = ob.closest('.ld'), box = card.querySelector('.cmDetail');
+    if (!box.hidden) { box.hidden = true; ob.textContent = 'Open receipts and statement'; return; }
+    box.hidden = false; box.innerHTML = '<p class="hint">Loading…</p>';
+    admCall({ formType: 'adminCommissionOf', agentId: card.dataset.id, month: ADC.month }, function (res) {
+      box.innerHTML = res && res.status === 'ok' ? cmDetailHtml(res) : '<p class="hint">' + esc(res && res.message ? res.message : 'No connection.') + '</p>'; ob.textContent = 'Hide';
+    });
+    return;
+  }
+  var pa = e.target.closest('#admComPayAll');
+  if (pa) {
+    var ref = $('admComAllRef').value.trim();
+    if (ref.length < 4) { say('admComMsg', 'bad', 'Enter the batch or M-Pesa reference (at least 4 characters).'); return; }
+    if (!window.confirm('Mark everyone still unpaid in ' + monthLabel(ADC.month) + ' as paid with reference ' + ref + '?')) return;
+    pa.disabled = true; say('admComMsg', 'warn', 'Saving…');
+    admCall({ formType: 'commissionPaidAll', month: ADC.month, ref: ref }, function (res) {
+      if (!(res && res.status === 'ok')) { pa.disabled = false; say('admComMsg', 'bad', esc(res && res.message ? res.message : 'No connection — not saved.')); return; }
+      say('admComMsg', 'ok', esc(monthLabel(res.month)) + ' closed: ' + res.paid + ' payment' + (res.paid === 1 ? '' : 's') + ', ' + kes(res.net) + ' · ' + esc(res.ref) + '.'); admComLoad();
+    });
+    return;
+  }
   var b = e.target.closest('#admComApprove'); if (!b || b.disabled) return;
   if (!window.confirm('Approve ' + monthLabel(ADC.month) + '? The figures are frozen and cannot be changed afterwards.')) return;
   b.disabled = true; say('admComMsg', 'warn', 'Approving…');
