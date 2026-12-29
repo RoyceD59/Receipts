@@ -208,6 +208,7 @@
         <div><label for="email">Email <span class="opt">(optional)</span></label>
           <input id="email" type="email" inputmode="email" autocapitalize="off"></div>
       </div>
+      <div id="custHint" class="hint" hidden style="margin:-4px 0 10px"></div>
       <div class="row">
         <div><label for="country">Country <span class="req">*</span></label>
           <select id="country"></select></div>
@@ -591,7 +592,7 @@ const UC_POLICY = [
 ];
 /* on-screen hints only; the server decides. Return clocks run from DELIVERY, void from ISSUE. */
 const UC_VOID_HOURS = 8, UC_REFUND_HOURS = 24, UC_FAULTY_HOURS = 48, UC_CREDIT_HOURS = 72;
-const UC_ISO2 = { Kenya: 'KE', Tanzania: 'TZ', Rwanda: 'RW', Malawi: 'MW', Uganda: 'UG' };
+const UC_ISO2 = { Kenya: 'KE', Tanzania: 'TZ', Rwanda: 'RW', Malawi: 'MW', Uganda: 'UG', Ghana: 'GH' };
 
 const UC_FOREST = 'Thank you for supporting Hydrate Future Forest — 3% of this purchase goes toward it.';
 
@@ -630,6 +631,11 @@ const UC_COUNTRIES = {              // dial code + currency per market
   Rwanda:   { dial: '250', cur: 'RWF', sym: 'RWF' },
   Malawi:   { dial: '265', cur: 'MWK', sym: 'MK'  },
   Uganda:   { dial: '256', cur: 'UGX', sym: 'USh' },
+  Ghana:    { dial: '233', cur: 'GHS', sym: 'GH₵' },
+};
+/* City suggestions for the Location box (free text is still allowed: type 'City – area'). */
+const UC_CITIES = {
+  Ghana: ['Accra', 'Tema', 'Kumasi', 'Takoradi', 'Sekondi', 'Cape Coast', 'Tamale', 'Sunyani', 'Koforidua', 'Ho', 'Wa', 'Bolgatanga', 'Obuasi', 'Techiman', 'Kasoa', 'Winneba', 'Ashaiman', 'Madina', 'Teshie', 'Nungua', 'Spintex', 'Dodowa', 'Nkawkaw', 'Hohoe', 'Aflao', 'Tarkwa', 'Konongo', 'Berekum', 'Yendi', 'Navrongo'],
 };
 
 /* Built-in copy of the price list, used only until the phone has fetched the live
@@ -1299,7 +1305,7 @@ function renderReceipt(r) {
   + (r.creditCode ? '<dt>Credit code</dt><dd>' + esc(r.creditCode) + '</dd>' : '') + '</dl>'
   + '<span class="paid' + (lb.rev ? ' un' : '') + '">' + lb.badge + '</span>'
   + '<div class="foot">'
-  + (lb.rev ? esc(lb.closing) : '<h4>Never miss a filter change</h4>Sign up on the Ultra Clear app for your replacement reminder: <b>' + esc(UC_APP_URL) + '</b>'
+  + (lb.rev ? esc(lb.closing) : '<h4>Never miss a filter change</h4>Sign up on the Ultra Clear app for your replacement reminder: <b>' + esc(UC_APP_URL) + '</b>. Register your filter with this receipt number (<b>' + esc(r.receiptNo) + '</b>) and the phone or e-mail on this receipt.'
       + '<h4>Returns &amp; refund policy</h4><ul>' + UC_POLICY.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>')
   + '<h4>Contact us</h4>www.ucfilters.com · info@ucfilters.com<br>Kenya +254 717 774 049 · Global +1 302 244 8888 · @Ultra_Clear_Ltd'
   + (lb.rev ? '' : '<div class="forest">' + esc(UC_FOREST) + '</div><div class="thanks">Thank you, ' + esc(r.first) + '.</div>') + '</div>';
@@ -1323,7 +1329,7 @@ function receiptText(r) {
   if (deliveryText(r)) L.splice(L.indexOf('') + 1, 0, 'Delivery: ' + deliveryText(r));
   if (lb.rev) L.push(lb.closing, '');
   else {
-    L.push('Never miss a filter change — sign up on the Ultra Clear app for your replacement reminder: ' + UC_APP_URL, '');
+    L.push('Never miss a filter change — sign up on the Ultra Clear app for your replacement reminder: ' + UC_APP_URL + '. Register your filter with receipt no. ' + r.receiptNo + ' and the phone or e-mail on this receipt.', '');
     L.push('RETURNS & REFUND POLICY'); UC_POLICY.forEach(function (p) { L.push('• ' + p); });
     L.push('', UC_FOREST, '');
   }
@@ -1413,7 +1419,7 @@ function buildPdf(r) {
 
   if (lb.rev) { y += 6; para(lb.closing); }
   else {
-    Hd('NEVER MISS A FILTER CHANGE'); para('Sign up on the Ultra Clear app for your replacement reminder: ' + UC_APP_URL);
+    Hd('NEVER MISS A FILTER CHANGE'); para('Sign up on the Ultra Clear app for your replacement reminder: ' + UC_APP_URL + '. Register your filter with receipt no. ' + r.receiptNo + ' and the phone or e-mail on this receipt.');
     Hd('RETURNS & REFUND POLICY'); UC_POLICY.forEach(function (p) { para('• ' + p); });
   }
   Hd('CONTACT US'); para('www.ucfilters.com \xB7 info@ucfilters.com'); para('Kenya +254 717 774 049 \xB7 Global +1 302 244 8888 \xB7 @Ultra_Clear_Ltd');
@@ -1832,7 +1838,7 @@ $('teamAddGo').onclick = function () {
 };
 
 /* ── office link: shows exactly why receipts are or are not reaching the office ── */
-var UC_BUILD = '2.4.2 · 9 Dec 2026';
+var UC_BUILD = '2.6.2 · 29 Dec 2026';
 function paintLink() {
   var a = store(), w = a.filter(isPending).length, at = ls('ucRosterAt');
   $('linkInfo').innerHTML = 'App ' + esc(UC_BUILD) + ' · device ' + esc(deviceId()) + ' · ' + (STANDALONE ? 'Home Screen app' : (IOS ? 'Safari tab' : 'browser tab')) + ' · ' + a.length + ' receipt(s) stored here' + '<br>Office address …' + esc(UC_LEADS_URL.slice(-18, -5))
@@ -2423,11 +2429,43 @@ function paintNet() {
 $('country').innerHTML = Object.keys(UC_COUNTRIES).map(function (c) { return '<option>' + c + '</option>'; }).join('');
 $('country').value = ls('ucLastCountry') || 'Kenya';
 $('location').value = ls('ucLastLocation') || '';
+function paintCities() {
+  var c = gv('country'), dl = document.getElementById('cityList'), list = UC_CITIES[c] || [];
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'cityList'; document.body.appendChild(dl); }
+  dl.innerHTML = list.map(function (x) { return '<option value="' + x + '">'; }).join('');
+  if (list.length) $('location').setAttribute('list', 'cityList'); else $('location').removeAttribute('list');
+  $('location').placeholder = c === 'Ghana' ? 'Accra – Osu' : 'Nairobi – Westlands';
+}
+$('country').addEventListener('change', paintCities);
+paintCities();
 $('country').addEventListener('change', function () {
   if (applied) { clearCode(true); say('codeMsg', 'warn', 'Country changed — check the code again.'); }
   [].forEach.call(document.querySelectorAll('#items .item'), applyCatalog);      // prices follow the currency
   paintTotals(); paintOrderRef();
 });
+/* Customer book lookup: when the phone is typed, ask the office who this is. Fills blanks only, never overwrites what the agent typed. */
+var custSeen = '';
+function custLookup() {
+  var h = $('custHint'), ph = gv('phone'), digits = ph.replace(/\D/g, '');
+  if (digits.length < 9 || !AG || !AG.token || navigator.onLine === false) { h.hidden = true; return; }
+  var tag = intlPhone(ph, mkt().dial); if (tag === custSeen) return; custSeen = tag;
+  agCall({ formType: 'customerLookup', phone: tag, email: gv('email') }, function (res) {
+    if (!res || res.status !== 'ok' || gv('phone') === '' || intlPhone(gv('phone'), mkt().dial) !== tag) return;
+    if (!res.found) { h.hidden = false; h.innerHTML = 'New customer — not in the customer book yet. Issuing the receipt adds them.'; return; }
+    if (!gv('fname') && res.first) $('fname').value = res.first;
+    if (!gv('lname') && res.last) $('lname').value = res.last;
+    if (!gv('email') && res.email) $('email').value = res.email;
+    if (!gv('location') && res.location) $('location').value = res.location;
+    var bits = ['<b>' + esc(res.name || 'Known customer') + '</b> is in the customer book'];
+    if (res.orders) bits.push(res.orders + ' earlier purchase' + (res.orders > 1 ? 's' : '') + ' (' + esc(money(res.lifetimeKes)) + (res.lastOrder ? ', last ' + esc(res.lastOrder) : '') + ')');
+    if (res.ownedByMe) bits.push('on your lead list');
+    else if (res.ownedByOther) bits.push('on another sales person\'s list');
+    if (!res.contactable) bits.push('<b>no permission on file to message them</b>');
+    h.hidden = false; h.innerHTML = bits.join(' · ');
+  }, { timeout: 8000 });
+}
+$('phone').addEventListener('change', custLookup);
+$('phone').addEventListener('blur', custLookup);
 $('phone').addEventListener('change', function () { if (applied) { clearCode(true); say('codeMsg', 'warn', 'Phone changed — check the code again.'); } });
 $('items').addEventListener('input', onGrossChange);
 $('items').addEventListener('change', onGrossChange);
